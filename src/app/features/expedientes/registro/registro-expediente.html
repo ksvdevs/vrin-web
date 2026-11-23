@@ -16,10 +16,14 @@
       <span class="icono-cabecera"><i class="pi pi-file" aria-hidden="true"></i></span>
       <div class="titulo">
         <h1 id="titulo-registro">{{ editandoId() ? 'Editar' : 'Registrar' }} Expediente de Artículo Financiado</h1>
-        <p>Crea el expediente a partir de la carta del docente y valida la información antes de guardar.</p>
+        <p>{{ editandoId() ? 'Revisa y actualiza los datos del expediente.' : 'Crea el expediente a partir de la carta del docente y valida la información antes de guardar.' }}</p>
       </div>
       <button type="button" class="cerrar" aria-label="Cerrar" (click)="cancelar()"><i class="pi pi-times" aria-hidden="true"></i></button>
     </header>
+
+    @if (edicionValidada()) {
+      <p class="ayuda">Si cambias datos de este expediente, volverá a revisión de Calidad antes de generar la carta para OPP.</p>
+    }
 
     @if (!expedienteCreado()) {
       <nav class="pasos" aria-label="Pasos de registro">

@@ -103,7 +103,7 @@ describe('Etapas de carta VRIN y resolución', () => {
   function esperarOpp(): void {
     detalle = {
       ...detalle, estado: 'EN_ESPERA_OPP', etapa_actual: 2,
-      carta_vrin: { numero: '67', anio: 2026, fecha: '2026-10-05', ciudad: 'Abancay', estado: 'EMITIDA', emitida_por: 'Secretaría' },
+      carta_vrin: { numero: '67', anio: 2026, fecha: '2026-10-05', ciudad: 'Abancay', carta_calidad: 'CARTA N° 015-2026-CALIDAD', registro_mp_calidad: 'REG-CAL-2026', estado: 'EMITIDA', emitida_por: 'Secretaría' },
       transiciones_disponibles: [{ destino: 'DISPONIBILIDAD_CONFIRMADA', accion: null, habilitada: true }],
     };
   }
@@ -112,6 +112,12 @@ describe('Etapas de carta VRIN y resolución', () => {
     fixture = TestBed.createComponent(VistaExpediente);
     fixture.detectChanges();
     await fixture.whenStable();
+    if (!detalle.carta_vrin) {
+      fixture.componentInstance['cartaForm'].patchValue({
+        carta_calidad: 'CARTA N° 015-2026-CALIDAD',
+        registro_mp_calidad: 'REG-CAL-2026',
+      });
+    }
   }
 
   function boton(label: string): HTMLButtonElement {
@@ -120,6 +126,13 @@ describe('Etapas de carta VRIN y resolución', () => {
     expect(encontrado, `Botón ${label}`).toBeDefined();
     return encontrado!;
   }
+
+  it('permite abrir la edición de un expediente validado antes de generar la carta', async () => {
+    pasoQuery = '0';
+    await abrir();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button[aria-label="Editar datos del expediente"]')).not.toBeNull();
+  });
 
   it.each([
     ['EN_REVISION_CALIDAD', [false, true, true, true]],

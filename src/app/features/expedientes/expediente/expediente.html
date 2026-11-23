@@ -161,6 +161,18 @@
                 </div>
                 <div class="fila">
                   <div class="campo">
+                    <label for="carta_calidad">Carta de Calidad *</label>
+                    <input pInputText id="carta_calidad" formControlName="carta_calidad" maxlength="160" placeholder="Número completo de la carta" />
+                    @if (cartaForm.controls.carta_calidad.touched && cartaForm.controls.carta_calidad.invalid) { <small class="error">Indica la carta de Calidad.</small> }
+                  </div>
+                  <div class="campo">
+                    <label for="registro_mp_calidad">Registro de mesa de partes de Calidad *</label>
+                    <input pInputText id="registro_mp_calidad" formControlName="registro_mp_calidad" maxlength="80" placeholder="Número de registro" />
+                    @if (cartaForm.controls.registro_mp_calidad.touched && cartaForm.controls.registro_mp_calidad.invalid) { <small class="error">Indica el registro de Calidad.</small> }
+                  </div>
+                </div>
+                <div class="fila">
+                  <div class="campo">
                     <label for="registro_docente">Registro de carta docente *</label>
                     <input pInputText id="registro_docente" formControlName="carta_docente_registro_numero" maxlength="80" [readonly]="!!e.carta_docente_registro_numero" placeholder="Ingresa el registro de la carta" />
                     @if (cartaForm.controls.carta_docente_registro_numero.touched && cartaForm.controls.carta_docente_registro_numero.invalid) { <small class="error">Indica el registro de la carta docente.</small> }
@@ -177,6 +189,7 @@
               <div class="formulario carta-lectura">
                 <div class="fila"><div class="campo"><label>Número de carta VRIN <em>*</em></label><div class="valor-carta">CARTA N.° {{ numeroCartaFormateado(cv.numero, cv.anio) }}-VRIN-UNAMBA</div></div><div class="campo"><label>Fecha de carta VRIN <em>*</em></label><div class="valor-carta">{{ formatoFecha(cv.fecha) }}</div></div></div>
                 <div class="campo"><label>Asunto <em>*</em></label><div class="valor-carta">{{ cv.asunto ?? '—' }}</div></div>
+                <div class="fila"><div class="campo"><label>Carta de Calidad</label><div class="valor-carta">{{ cv.carta_calidad || '—' }}</div></div><div class="campo"><label>Registro de Calidad</label><div class="valor-carta">{{ cv.registro_mp_calidad || '—' }}</div></div></div>
                 <div class="fila"><div class="campo"><label>Registro de carta docente</label><div class="valor-carta">{{ e.carta_docente_registro_numero || e.registro_mp_numero || '—' }}</div></div><div class="campo"><label>Fecha de registro de carta docente</label><div class="valor-carta">{{ formatoFecha(e.carta_docente_registro_fecha) }}</div></div></div>
               </div>
             } @else { <p class="pendiente">La generación de la carta requiere validación de Calidad y permisos de Secretaría o Administración.</p> }

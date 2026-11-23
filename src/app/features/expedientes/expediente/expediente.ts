@@ -276,7 +276,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
 
   protected readonly puedeEditarExpediente = computed(() =>
     ['SECRETARIA', 'ADMINISTRADOR_GENERAL'].includes(this.auth.usuarioActual()?.rol_codigo ?? '')
-      && ['OBSERVADO', 'EN_REVISION_CALIDAD'].includes(this.detalle()?.estado ?? ''),
+      && ['OBSERVADO', 'EN_REVISION_CALIDAD', 'VALIDADO_CALIDAD'].includes(this.detalle()?.estado ?? ''),
   );
 
   protected readonly puedeGestionarRendicion = computed(() =>
@@ -309,6 +309,8 @@ export class VistaExpediente implements OnInit, OnDestroy {
     numero_completo: ['', [Validators.required, Validators.pattern(/^(?:CARTA\s+N[°º]?\s*)?0*[1-9]\d*-(?:20[2-9]\d|2100)(?:-VRIN-UNAMBA)?$/i)]],
     fecha: [new Date() as Date | null, Validators.required],
     asunto: ['', [Validators.required, Validators.maxLength(255)]],
+    carta_calidad: ['', [Validators.required, Validators.maxLength(160)]],
+    registro_mp_calidad: ['', [Validators.required, Validators.maxLength(80)]],
     carta_docente_registro_numero: ['', [Validators.required, Validators.maxLength(80)]],
     carta_docente_registro_fecha: [null as Date | null, Validators.required],
   });
@@ -488,6 +490,8 @@ export class VistaExpediente implements OnInit, OnDestroy {
       numero_completo: detalle.carta_vrin ? `CARTA N° ${this.numeroCartaFormateado(detalle.carta_vrin.numero, detalle.carta_vrin.anio)}-VRIN-UNAMBA` : '',
       fecha: detalle.carta_vrin?.fecha ? new Date(`${detalle.carta_vrin.fecha}T00:00:00`) : new Date(),
       asunto: detalle.carta_vrin?.asunto ?? `Solicito financiamiento para publicación en revista indexada para el docente ${detalle.docente?.nombre_completo ?? ''}`.trim(),
+      carta_calidad: detalle.carta_vrin?.carta_calidad ?? '',
+      registro_mp_calidad: detalle.carta_vrin?.registro_mp_calidad ?? '',
       carta_docente_registro_numero: detalle.carta_docente_registro_numero ?? detalle.registro_mp_numero ?? '',
       carta_docente_registro_fecha: detalle.carta_docente_registro_fecha
         ? new Date(`${detalle.carta_docente_registro_fecha}T00:00:00`) : null,
@@ -614,6 +618,8 @@ export class VistaExpediente implements OnInit, OnDestroy {
       carta_docente_registro_numero: valores.carta_docente_registro_numero?.trim(),
       carta_docente_registro_fecha: this.iso(valores.carta_docente_registro_fecha),
       asunto: valores.asunto?.trim(),
+      carta_calidad: valores.carta_calidad?.trim(),
+      registro_mp_calidad: valores.registro_mp_calidad?.trim(),
     };
     this.cartaVrinService.preview(detalle.id, payload).subscribe({
       next: blob => {
@@ -679,6 +685,8 @@ export class VistaExpediente implements OnInit, OnDestroy {
         carta_docente_registro_numero: valores.carta_docente_registro_numero?.trim() || null,
         carta_docente_registro_fecha: this.iso(valores.carta_docente_registro_fecha) ?? null,
         asunto: valores.asunto?.trim() || null,
+        carta_calidad: valores.carta_calidad?.trim() || null,
+        registro_mp_calidad: valores.registro_mp_calidad?.trim() || null,
       };
     const operacion = this.editandoCarta()
       ? this.cartaVrinService.actualizar(detalle.id, { ...payload, version_actual: this.versionEditando ?? 0 })

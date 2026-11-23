@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { of, Subject, throwError } from 'rxjs';
 import { vi } from 'vitest';
@@ -104,5 +105,19 @@ describe('Selección de plantillas al volver a la lista', () => {
 
     expect(plantillaService.listar).toHaveBeenCalledTimes(2);
     expect(componente['plantillasCarta']().map(p => p.id)).toEqual([1, 2]);
+  });
+
+  it('ofrece editar el expediente validado antes de generar la carta', () => {
+    const componente = abrir();
+    const fila = { id: 31, codigo: 'ART-2026-000031', estado: 'VALIDADO_CALIDAD' } as any;
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const menu = { toggle: vi.fn() } as any;
+
+    expect(componente['puedeModificar'](fila)).toBe(true);
+    componente['abrirOpciones'](new Event('click'), fila, menu);
+    expect(componente['opcionesFila']().map(opcion => opcion.label)).toContain('Editar expediente');
+    componente['opcionesFila']().find(opcion => opcion.label === 'Editar expediente')?.command?.({} as any);
+    expect(navegar).toHaveBeenCalledWith(['/expedientes', 31, 'editar']);
+    expect(componente['puedeModificar']({ ...fila, estado: 'EN_ESPERA_OPP' })).toBe(false);
   });
 });

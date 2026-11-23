@@ -79,6 +79,7 @@ export class RegistroExpediente implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
 
   protected readonly editandoId = signal<number | null>(null);
+  protected readonly edicionValidada = signal(false);
   protected readonly guardando = signal(false);
   protected readonly expedienteCreado = signal<Expediente | null>(null);
   protected readonly cartaSubida = signal<ArchivoExpediente | null>(null);
@@ -193,6 +194,7 @@ export class RegistroExpediente implements OnInit, OnDestroy {
   private cargarParaEdicion(id: number): void {
     this.expedienteService.obtener(id).subscribe({
       next: (detalle) => {
+        this.edicionValidada.set(detalle.estado === 'VALIDADO_CALIDAD');
         const docente = detalle.docente ? {
           ...detalle.docente,
           escuela: detalle.docente.escuela ? {

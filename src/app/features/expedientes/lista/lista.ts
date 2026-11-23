@@ -213,7 +213,7 @@ export class ListaExpedientes implements OnInit {
     event.stopPropagation();
     const opciones: MenuItem[] = [];
     if (this.puedeModificar(fila)) {
-      opciones.push({ label: 'Modificar', icon: 'pi pi-pencil', command: () => this.editarFila(fila) });
+      opciones.push({ label: 'Editar expediente', icon: 'pi pi-pencil', command: () => this.editarFila(fila) });
     }
     if (this.puedeRetirar(fila)) {
       opciones.push({
@@ -234,7 +234,7 @@ export class ListaExpedientes implements OnInit {
   }
 
   protected puedeModificar(fila: ExpedienteFila): boolean {
-    return this.esSecretariaOAdmin() && ['OBSERVADO', 'EN_REVISION_CALIDAD'].includes(fila.estado);
+    return this.esSecretariaOAdmin() && ['OBSERVADO', 'EN_REVISION_CALIDAD', 'VALIDADO_CALIDAD'].includes(fila.estado);
   }
 
   protected puedeRetirar(_fila: ExpedienteFila): boolean {

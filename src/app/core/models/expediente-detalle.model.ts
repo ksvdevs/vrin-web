@@ -88,6 +88,8 @@ export interface ExpedienteDetalle {
     fecha: string | null;
     ciudad: string | null;
     asunto?: string | null;
+    carta_calidad?: string | null;
+    registro_mp_calidad?: string | null;
     estado: string | null;
     emitida_por: string | null;
   } | null;
