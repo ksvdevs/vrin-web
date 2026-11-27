@@ -77,8 +77,10 @@ export class SeleccionService {
     usuarioId: number;
     cartas: Plantilla[];
     resoluciones: Plantilla[];
+    opinionesTecnicas: Plantilla[];
     cartaId: number | null;
     resolucionId: number | null;
+    opinionTecnicaId: number | null;
   } | null>(null);
 
   listarVigentes(modulo = 'ARTICULOS'): Observable<SeleccionPlantilla[]> {

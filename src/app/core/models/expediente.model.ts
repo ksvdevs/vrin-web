@@ -59,6 +59,7 @@ export interface Articulo {
   titulo: string;
   revista: string;
   base_indexadora: BaseIndexadora;
+  bases_indexadoras: BaseIndexadora[];
   cuartil: Cuartil;
   monto_solicitado: number;
   doi?: string | null;
@@ -92,7 +93,7 @@ export interface ExpedientePayload {
   facultad_id: number;
   titulo: string;
   revista: string;
-  base_indexadora: BaseIndexadora;
+  bases_indexadoras: BaseIndexadora[];
   cuartil: Cuartil;
   monto_solicitado: number;
   doi?: string | null;
@@ -131,9 +132,14 @@ export interface ExpedienteFila {
   };
   titulo: string | null;
   base_indexadora?: BaseIndexadora | null;
+  bases_indexadoras?: BaseIndexadora[];
   cuartil?: Cuartil | null;
   estado: EstadoExpediente;
   etapa: number | null;
+  opinion_tipo?: 'FAVORABLE' | 'FAVORABLE_CONDICIONADA' | 'DESFAVORABLE' | null;
+  estado_validacion: 'PENDIENTE' | 'VALIDADO';
+  carta_opinion_generada?: boolean;
+  carta_opp_generada?: boolean;
   badge: {
     label: string;
     severity: string;

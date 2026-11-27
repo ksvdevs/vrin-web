@@ -1,0 +1,57 @@
+<p-dialog header="Generar carta de opinión técnica" [(visible)]="visible" [modal]="true" [style]="{ width: 'min(760px, 96vw)' }" [contentStyle]="{ 'max-height': 'calc(100vh - 170px)', 'overflow-y': 'auto' }">
+  @if (expediente(); as e) {
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" class="formulario-opinion">
+      <p class="subtitulo">Completa los datos de emisión del documento.</p>
+      <div class="resumen">
+        <span>Expediente</span><strong>{{ e.codigo }}</strong>
+        <span>Docente solicitante</span><strong>{{ e.docente?.nombre_completo }}</strong>
+        <span>Tipo de opinión técnica</span><strong [class.desfavorable]="e.validacion_calidad?.opinion_tipo === 'DESFAVORABLE'" [class.favorable]="e.validacion_calidad?.opinion_tipo !== 'DESFAVORABLE'">{{ e.validacion_calidad?.opinion_tipo === 'DESFAVORABLE' ? 'No favorable' : e.validacion_calidad?.opinion_tipo === 'FAVORABLE_CONDICIONADA' ? 'Favorable condicionada' : 'Favorable — aceptación oficial' }}</strong>
+      </div>
+      <div class="dos-columnas">
+        <div class="campo"><label for="numero-opinion">Número de carta *</label><p-inputnumber inputId="numero-opinion" formControlName="numero" [min]="1" [useGrouping]="false" styleClass="ancho" /></div>
+        <div class="campo"><label for="fecha-opinion">Fecha de emisión *</label><p-datepicker inputId="fecha-opinion" formControlName="fecha" dateFormat="dd/mm/yy" [showIcon]="true" appendTo="body" styleClass="ancho" /></div>
+      </div>
+      <small class="codigo">CARTA N° {{ codigoSugerido() }}</small>
+      <section class="datos-emision" aria-labelledby="datos-emision-titulo">
+        <h3 id="datos-emision-titulo">Destinatario, firma y encabezado</h3>
+        <div class="dos-columnas">
+          <div class="campo"><label for="serie-opinion">Serie de la carta *</label><input pInputText id="serie-opinion" formControlName="serie" /></div>
+          <div class="campo"><label for="denominacion-opinion">Denominación del año *</label><input pInputText id="denominacion-opinion" formControlName="denominacion_anio" /></div>
+          <div class="campo"><label for="saludo-opinion">Tratamiento del destinatario *</label><input pInputText id="saludo-opinion" formControlName="saludo_destinatario" /></div>
+          <div class="campo"><label for="destinatario-opinion">Destinatario *</label><input pInputText id="destinatario-opinion" formControlName="destinatario" /></div>
+          <div class="campo"><label for="cargo-destinatario-opinion">Cargo del destinatario *</label><input pInputText id="cargo-destinatario-opinion" formControlName="cargo_destinatario" /></div>
+          <div class="campo"><label for="firmante-opinion">Firmante *</label><input pInputText id="firmante-opinion" formControlName="firmante" /></div>
+          <div class="campo"><label for="cargo-firmante-opinion">Cargo del firmante *</label><input pInputText id="cargo-firmante-opinion" formControlName="cargo_firmante" /></div>
+        </div>
+      </section>
+      <section class="datos-registrados" aria-labelledby="datos-registrados-titulo">
+        <h3 id="datos-registrados-titulo">Datos del expediente y evaluación</h3>
+        <p>Estos datos se tomarán de la evaluación guardada para la carta.</p>
+        <div class="datos-lectura">
+          <div class="dato-amplio"><span>Artículo científico</span><strong>{{ e.articulo?.titulo || '—' }}</strong></div>
+          <div><span>Escuela profesional</span><strong>{{ e.docente?.escuela?.nombre || '—' }}</strong></div>
+          <div><span>Condición docente</span><strong>{{ e.docente?.tipo_contrato === 'NOMBRADO' ? 'Docente ordinario' : 'Docente contratado' }}</strong></div>
+          <div><span>Revista</span><strong>{{ e.articulo?.revista || '—' }}</strong></div>
+          <div><span>Editorial</span><strong>{{ e.validacion_calidad?.editorial_revista || 'No indicada' }}</strong></div>
+          <div><span>Base indexadora</span><strong>{{ e.articulo?.bases_indexadoras?.join(', ') || e.articulo?.base_indexadora || '—' }}</strong></div>
+          <div><span>Cuartil</span><strong>{{ e.articulo?.cuartil || '—' }}</strong></div>
+          <div><span>Revista indexada</span><strong>{{ estadoRequisito('revista_indexada') }}</strong></div>
+          <div><span>Alcance del Reglamento</span><strong>{{ estadoRequisito('alcance_reglamento') }}</strong></div>
+          <div><span>Afiliación institucional</span><strong>{{ estadoRequisito('afiliacion_universidad') }}</strong></div>
+          <div><span>Carta oficial de aceptación</span><strong>{{ estadoRequisito('carta_aceptacion') }}</strong></div>
+          <div><span>Declaración jurada (Anexo 2)</span><strong>{{ estadoRequisito('declaracion_jurada') }}</strong></div>
+          @if (e.validacion_calidad?.etapa_revision) {
+            <div class="dato-amplio"><span>Etapa de revisión</span><strong>{{ e.validacion_calidad?.etapa_revision }}</strong></div>
+          }
+          @if (e.validacion_calidad?.observacion) {
+            <div class="dato-amplio"><span>Observación de Calidad</span><strong>{{ e.validacion_calidad?.observacion }}</strong></div>
+          }
+        </div>
+      </section>
+    </form>
+  }
+  <ng-template #footer>
+    <button type="button" class="secundario" (click)="visible.set(false)">Cancelar</button>
+    <button type="button" class="primario" [disabled]="formulario.invalid || cargando() || guardando()" (click)="guardar()">{{ guardando() ? 'Generando…' : 'Generar carta' }}</button>
+  </ng-template>
+</p-dialog>

@@ -59,11 +59,13 @@ describe('Etapas de carta VRIN y resolución', () => {
       documentos_completos: true, carta_docente_numero: '017-2026', carta_docente_registro_numero: '1392-2026', carta_docente_registro_fecha: '2026-10-02', carta_docente_fecha: '2026-10-01',
       registro_mp_numero: null, cerrado_at: null, fecha_registro: '01/10/2026',
       docente: {
-        id: 1, nombre_completo: 'Docente de prueba', dni: '12345678', grado: 'Dr.', tipo_contrato: 'NOMBRADO',
+        id: 1, nombre_completo: 'Docente de prueba', dni: '12345678', grado: 'Dr.', tipo_contrato: 'NOMBRADO', categoria: null,
         email: null, escuela: { id: 1, nombre: 'Escuela de prueba' }, facultad: { id: 1, nombre: 'Ingeniería' },
       },
       articulo: { titulo: 'Artículo de prueba', revista: 'Revista', base_indexadora: 'Scopus', cuartil: 'Q1', monto_solicitado: 1500, doi: null },
-      validacion_calidad: null, carta_vrin: null, respuesta_opp: null, resolucion: null, rendicion: null,
+      validacion_calidad: null,
+      carta_opinion_tecnica: { numero: 15, anio: 2026, fecha: '2026-10-09', codigo: '015-2026-CALIDAD', tipo: 'FAVORABLE' },
+      carta_vrin: null, respuesta_opp: null, resolucion: null, rendicion: null,
       archivos: [], observaciones: [], documentos_generados: [],
       transiciones_disponibles: [{ destino: 'EN_ESPERA_OPP', accion: { clave: 'generar_carta', etiqueta: 'Generar carta' }, habilitada: true }],
     };
@@ -120,6 +122,35 @@ describe('Etapas de carta VRIN y resolución', () => {
     }
   }
 
+  it('habilita Generar carta en el detalle tras validar, incluso con opinión no favorable', async () => {
+    rolActual = 'CALIDAD';
+    detalle.estado = 'EN_REVISION_CALIDAD';
+    detalle.carta_opinion_tecnica = null;
+    detalle.transiciones_disponibles = [{ destino: 'VALIDADO_CALIDAD', accion: { clave: 'validar', etiqueta: 'Validar Requisitos' }, habilitada: true }];
+    await abrir();
+
+    const botonCarta = (): HTMLButtonElement | undefined => Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>)
+      .find((boton) => boton.textContent?.includes('Generar carta'));
+    expect(botonCarta()?.disabled).toBe(true);
+
+    detalle = { ...detalle, estado: 'VALIDADO_CALIDAD', validacion_calidad: {
+      resultado: 'CUMPLE', opinion_tipo: 'FAVORABLE', checklist: {}, observacion: null, validado_at: null, validado_por: null,
+    } };
+    fixture.componentInstance['detalle'].set(detalle);
+    fixture.detectChanges();
+    expect(botonCarta()?.disabled).toBe(false);
+
+    detalle = { ...detalle, estado: 'NO_CUMPLE', validacion_calidad: { ...detalle.validacion_calidad!, resultado: 'NO_CUMPLE', opinion_tipo: 'DESFAVORABLE' } };
+    fixture.componentInstance['detalle'].set(detalle);
+    fixture.detectChanges();
+    expect(botonCarta()?.disabled).toBe(false);
+
+    detalle = { ...detalle, carta_opinion_tecnica: { numero: 92, anio: 2026, fecha: '2026-11-27', codigo: '092-2026-CALIDAD', tipo: 'DESFAVORABLE' } };
+    fixture.componentInstance['detalle'].set(detalle);
+    fixture.detectChanges();
+    expect(botonCarta()?.disabled).toBe(false);
+  });
+
   function boton(label: string): HTMLButtonElement {
     const botones = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
     const encontrado = botones.find((b) => b.textContent?.trim() === label);
@@ -127,8 +158,33 @@ describe('Etapas de carta VRIN y resolución', () => {
     return encontrado!;
   }
 
+  it('descarga la carta de Calidad sin sincronizarla con Drive', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    rolActual = 'CALIDAD';
+    pasoQuery = '0';
+    detalle.carta_opinion_tecnica = { numero: 29, anio: 2026, fecha: '2026-11-26', codigo: '029-2026-FLC-VRIN-UNAMBA', tipo: 'FAVORABLE' };
+    detalle.documentos_generados = [{ id: 29, tipo: 'OPINION_TECNICA', version: 1, nombre_archivo: 'CARTA_CALIDAD_029-2026-FLC-VRIN-UNAMBA_v1.docx', drive_file_id: null, pdf_path: null, es_vigente: true, generado_at: '2026-11-26 12:00:00', plantilla: null }];
+    await abrir();
+    fixture.componentInstance['descargarDocGenerado'](detalle.documentos_generados[0]);
+
+    expect(documentos.obtenerBlob).toHaveBeenCalledWith(1, 29, 'docx', true);
+    expect(documentos.subirADrive).not.toHaveBeenCalled();
+  });
+
+  it('oculta la carta de Calidad a Secretaria', async () => {
+    pasoQuery = '0';
+    detalle.carta_opinion_tecnica = { numero: 29, anio: 2026, fecha: '2026-11-26', codigo: '029-2026-FLC-VRIN-UNAMBA', tipo: 'FAVORABLE' };
+    detalle.documentos_generados = [{ id: 29, tipo: 'OPINION_TECNICA', version: 1, nombre_archivo: 'CARTA_CALIDAD_029-2026-FLC-VRIN-UNAMBA_v1.docx', drive_file_id: null, pdf_path: null, es_vigente: true, generado_at: '2026-11-26 12:00:00', plantilla: null }];
+    await abrir();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Ver carta de Calidad');
+    expect(fixture.componentInstance['puedeVerCartaCalidad']()).toBe(false);
+  });
+
   it('permite abrir la edición de un expediente validado antes de generar la carta', async () => {
     pasoQuery = '0';
+    detalle.carta_opinion_tecnica = null;
     await abrir();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('button[aria-label="Editar datos del expediente"]')).not.toBeNull();
@@ -159,6 +215,7 @@ describe('Etapas de carta VRIN y resolución', () => {
 
   it('muestra Reevaluar solo a Calidad en el detalle evaluado y oculta el historial', async () => {
     rolActual = 'CALIDAD';
+    detalle.carta_opinion_tecnica = null;
     detalle.estado = 'NO_CUMPLE';
     detalle.validacion_calidad = { resultado: 'NO_CUMPLE', checklist: { carta_aceptacion: false }, observacion: 'Falta carta', validado_at: '2026-10-09 09:00', validado_por: 'Calidad' };
     await abrir();
@@ -171,8 +228,18 @@ describe('Etapas de carta VRIN y resolución', () => {
     expect(fixture.componentInstance['pasoDisponible'](1)).toBe(false);
   });
 
+  it('permite reevaluar después de emitir la carta de Calidad mientras OPP no exista', async () => {
+    rolActual = 'CALIDAD';
+    detalle.estado = 'NO_CUMPLE';
+    detalle.validacion_calidad = { resultado: 'NO_CUMPLE', checklist: { carta_aceptacion: 'no_cumple' }, observacion: 'Falta carta', validado_at: '2026-10-09 09:00', validado_por: 'Calidad' };
+    detalle.carta_opinion_tecnica = { numero: 51, anio: 2026, fecha: '2026-11-27', codigo: '051-2026-CALIDAD', tipo: 'DESFAVORABLE' };
+    await abrir();
+    expect(boton('Reevaluar')).toBeDefined();
+  });
+
   it('abre el paso 1 con Reevaluar cuando Calidad consulta un expediente que cumple', async () => {
     rolActual = 'CALIDAD';
+    detalle.carta_opinion_tecnica = null;
     detalle.validacion_calidad = { resultado: 'CUMPLE', checklist: { carta_aceptacion: true }, observacion: null, validado_at: '2026-10-09 09:00', validado_por: 'Calidad' };
     await abrir();
 
@@ -180,9 +247,41 @@ describe('Etapas de carta VRIN y resolución', () => {
     expect(boton('Reevaluar')).toBeDefined();
   });
 
-  it('envía la nueva evaluación con motivo sin mostrar el historial', async () => {
+  it('habilita el paso OPP solo al emitir una opinión favorable', async () => {
+    detalle.carta_opinion_tecnica = null;
+    await abrir();
+    expect(fixture.componentInstance['pasoDisponible'](1)).toBe(false);
+
+    detalle.carta_opinion_tecnica = { numero: 15, anio: 2026, fecha: '2026-10-09', codigo: '015-2026-CALIDAD', tipo: 'DESFAVORABLE' };
+    fixture.componentInstance['detalle'].set({ ...detalle });
+    expect(fixture.componentInstance['pasoDisponible'](1)).toBe(false);
+
+    detalle.carta_opinion_tecnica = { ...detalle.carta_opinion_tecnica, tipo: 'FAVORABLE_CONDICIONADA' };
+    fixture.componentInstance['detalle'].set({ ...detalle });
+    expect(fixture.componentInstance['pasoDisponible'](1)).toBe(true);
+  });
+
+  it('muestra la carta en revisión como cumplimiento condicionado en el resumen', async () => {
+    rolActual = 'CALIDAD';
+    detalle.validacion_calidad = {
+      resultado: 'CUMPLE', opinion_tipo: 'FAVORABLE_CONDICIONADA',
+      checklist: { carta_aceptacion: 'en_revision', revista_indexada: 'cumple' },
+      observacion: null, validado_at: '2026-10-09 09:00', validado_por: 'Calidad',
+    };
+
+    await abrir();
+
+    const requisitos = [...fixture.nativeElement.querySelectorAll('.requisitos-solicitud li')] as HTMLElement[];
+    expect(requisitos[0].textContent).toContain('CUMPLE CON CONDICIÓN');
+    expect(requisitos[0].textContent).not.toContain('NO CUMPLE');
+    expect(requisitos[0].querySelector('.pi-clock')).not.toBeNull();
+    expect(requisitos[1].textContent).toContain('CUMPLE');
+  });
+
+  it('envía la nueva evaluación con observación opcional sin mostrar el historial', async () => {
     rolActual = 'CALIDAD';
     detalle.estado = 'NO_CUMPLE';
+    detalle.carta_opinion_tecnica = null;
     detalle.validacion_calidad = {
       resultado: 'NO_CUMPLE',
       checklist: { carta_aceptacion: false, docente_ordinario_contratado: true, afiliacion_universidad: true },
@@ -196,19 +295,19 @@ describe('Etapas de carta VRIN y resolución', () => {
 
     const drawer = fixture.debugElement.query(By.directive(ValidacionExpediente)).componentInstance as ValidacionExpediente;
     const formulario = drawer['formulario'];
-    expect(formulario.controls.carta_aceptacion.value).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain('Motivo de la reevaluación');
-    formulario.patchValue({ carta_aceptacion: true, motivo_correccion: 'Se revisó nuevamente la carta.' });
-    expect(drawer.resultado).toBe('NO_CUMPLE');
-    formulario.controls.observacion.setValue('');
+    expect(formulario.controls.carta_aceptacion.value).toBe('no_cumple');
+    formulario.patchValue({ carta_aceptacion: 'aceptada', revista_indexada: 'cumple', alcance_reglamento: 'cumple', declaracion_jurada: 'verificada' });
+    expect(drawer.resultado).toBe('CUMPLE');
+    formulario.controls.observacion.setValue('Se revisó nuevamente la carta.');
     expect(drawer.resultado).toBe('CUMPLE');
     drawer['guardar']();
 
     expect(api.validar).toHaveBeenCalledWith(1, {
       resultado: 'CUMPLE',
-      checklist: { carta_aceptacion: true, docente_ordinario_contratado: true, afiliacion_universidad: true },
-      observacion: null,
-      motivo_correccion: 'Se revisó nuevamente la carta.',
+      checklist: { carta_aceptacion: 'aceptada', revista_indexada: 'cumple', alcance_reglamento: 'cumple', afiliacion_universidad: 'cumple', declaracion_jurada: 'verificada' },
+      editorial_revista: null,
+      etapa_revision: null,
+      observacion: 'Se revisó nuevamente la carta.',
     });
     expect(fixture.nativeElement.textContent).not.toContain('Historial de evaluaciones');
   });

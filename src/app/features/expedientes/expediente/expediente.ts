@@ -9,7 +9,6 @@ import { ConfirmationService, MessageService, type MenuItem } from 'primeng/api'
 import { DatePicker } from 'primeng/datepicker';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
-import { Tag } from 'primeng/tag';
 import { Toast } from 'primeng/toast';
 
 import {
@@ -29,6 +28,7 @@ import { ExpedienteService } from '../../../core/services/expediente.service';
 import { ResolucionService } from '../../../core/services/resolucion.service';
 import { BadgeEtapa } from '../../../shared/badge-etapa/badge-etapa';
 import { ValidacionExpediente } from '../../validacion/validacion-expediente';
+import { OpinionTecnicaDialog } from '../../validacion/opinion-tecnica-dialog';
 
 import { Dialog } from 'primeng/dialog';
 
@@ -45,9 +45,9 @@ import { Dialog } from 'primeng/dialog';
     InputText,
     ReactiveFormsModule,
     RouterLink,
-    Tag,
     Toast,
     ValidacionExpediente,
+    OpinionTecnicaDialog,
   ],
   templateUrl: './expediente.html',
   styleUrl: './expediente.scss',
@@ -83,6 +83,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
   protected readonly esperaVistaCartaAgotada = signal(false);
   protected readonly urlDocResolucion = signal<SafeResourceUrl | null>(null);
   protected readonly drawerValidacion = signal(false);
+  protected readonly dialogoOpinion = signal(false);
   protected readonly subsanando = signal(false);
   protected readonly guardandoCarta = signal(false);
   protected readonly guardandoOpp = signal(false);
@@ -177,8 +178,10 @@ export class VistaExpediente implements OnInit, OnDestroy {
   protected readonly indiceActivoVisible = signal<number>(0);
 
   protected pasoDisponible(index: number): boolean {
-    if (!this.detalle()) return false;
-    return [true, this.paso0Ok(), this.paso1Ok(), this.paso2Ok()][index] ?? false;
+    const detalle = this.detalle();
+    if (!detalle) return false;
+    const opinionFavorableEmitida = ['FAVORABLE', 'FAVORABLE_CONDICIONADA'].includes(detalle.carta_opinion_tecnica?.tipo ?? '');
+    return [true, this.paso0Ok() && opinionFavorableEmitida, this.paso1Ok(), this.paso2Ok()][index] ?? false;
   }
 
   protected etiquetaPaso(index: number): string {
@@ -211,10 +214,6 @@ export class VistaExpediente implements OnInit, OnDestroy {
     return archivos.find((a) => a.tipo === 'CARTA_DOCENTE') ?? null;
   });
 
-  protected readonly observacionesPendientes = computed(() =>
-    (this.detalle()?.observaciones ?? []).filter((o) => o.resuelta_at === null),
-  );
-
   protected readonly severidadBadge = computed<'success' | 'warn' | 'danger'>(() => {
     const estado = this.detalle()?.estado;
     return estado ? (ESTADO_INFO[estado]?.severity ?? 'warn') : 'warn';
@@ -225,6 +224,13 @@ export class VistaExpediente implements OnInit, OnDestroy {
       (t) => t.accion?.clave === 'validar' && t.habilitada,
     ),
   );
+
+  protected readonly puedeGenerarOpinion = computed(() => {
+    const expediente = this.detalle();
+    if (this.auth.usuarioActual()?.rol_codigo !== 'CALIDAD' || !expediente?.validacion_calidad) return false;
+    return (expediente.estado === 'VALIDADO_CALIDAD' && ['FAVORABLE', 'FAVORABLE_CONDICIONADA'].includes(expediente.validacion_calidad.opinion_tipo ?? ''))
+      || (expediente.estado === 'NO_CUMPLE' && expediente.validacion_calidad.opinion_tipo === 'DESFAVORABLE');
+  });
 
   protected readonly puedeSubsanar = computed(() =>
     (this.detalle()?.transiciones_disponibles ?? []).some(
@@ -261,6 +267,16 @@ export class VistaExpediente implements OnInit, OnDestroy {
       (this.detalle()?.documentos_generados ?? []).filter((d) => d.tipo === 'RESOLUCION' && d.es_vigente)[0] ?? null,
   );
 
+  protected readonly docOpinionTecnica = computed<DocumentoGeneradoDetalle | null>(
+    () => (this.detalle()?.documentos_generados ?? []).find((d) => d.tipo === 'OPINION_TECNICA' && d.es_vigente) ?? null,
+  );
+  protected readonly opinionesAnteriores = computed(() => (this.detalle()?.documentos_generados ?? [])
+    .filter((documento) => documento.tipo === 'OPINION_TECNICA' && !documento.es_vigente));
+
+  protected readonly puedeVerCartaCalidad = computed(() =>
+    ['CALIDAD', 'ADMINISTRADOR_GENERAL'].includes(this.auth.usuarioActual()?.rol_codigo ?? ''),
+  );
+
   protected readonly adjuntosOpp = computed(() =>
     (this.detalle()?.archivos ?? []).filter((a) => a.tipo === 'CARTA_OPP'),
   );
@@ -276,6 +292,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
 
   protected readonly puedeEditarExpediente = computed(() =>
     ['SECRETARIA', 'ADMINISTRADOR_GENERAL'].includes(this.auth.usuarioActual()?.rol_codigo ?? '')
+      && !this.detalle()?.carta_opinion_tecnica
       && ['OBSERVADO', 'EN_REVISION_CALIDAD', 'VALIDADO_CALIDAD'].includes(this.detalle()?.estado ?? ''),
   );
 
@@ -376,7 +393,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
       return;
     }
     this.expedienteId = id;
-    this.consultarEstadoDrive();
+    if (this.auth.usuarioActual()?.rol_codigo !== 'CALIDAD') this.consultarEstadoDrive();
     this.cargar(id);
   }
 
@@ -468,7 +485,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
       return 0;
     }
     if (['VALIDADO_CALIDAD', 'EN_ESPERA_OPP'].includes(detalle.estado)) {
-      return 1;
+      return ['FAVORABLE', 'FAVORABLE_CONDICIONADA'].includes(detalle.carta_opinion_tecnica?.tipo ?? '') ? 1 : 0;
     }
     if (['DISPONIBILIDAD_CONFIRMADA', 'SIN_DISPONIBILIDAD'].includes(detalle.estado)) {
       return 2;
@@ -490,7 +507,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
       numero_completo: detalle.carta_vrin ? `CARTA N° ${this.numeroCartaFormateado(detalle.carta_vrin.numero, detalle.carta_vrin.anio)}-VRIN-UNAMBA` : '',
       fecha: detalle.carta_vrin?.fecha ? new Date(`${detalle.carta_vrin.fecha}T00:00:00`) : new Date(),
       asunto: detalle.carta_vrin?.asunto ?? `Solicito financiamiento para publicación en revista indexada para el docente ${detalle.docente?.nombre_completo ?? ''}`.trim(),
-      carta_calidad: detalle.carta_vrin?.carta_calidad ?? '',
+      carta_calidad: detalle.carta_vrin?.carta_calidad ?? (detalle.carta_opinion_tecnica ? `CARTA N° ${detalle.carta_opinion_tecnica.codigo}` : ''),
       registro_mp_calidad: detalle.carta_vrin?.registro_mp_calidad ?? '',
       carta_docente_registro_numero: detalle.carta_docente_registro_numero ?? detalle.registro_mp_numero ?? '',
       carta_docente_registro_fecha: detalle.carta_docente_registro_fecha
@@ -614,7 +631,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
     const solicitud = ++this.solicitudVista;
     const payload = {
       numero: Number(match?.[1]), anio: Number(match?.[2]),
-      fecha: this.iso(valores.fecha), ciudad: detalle.carta_vrin?.ciudad ?? 'Abancay',
+      fecha: this.iso(valores.fecha),
       carta_docente_registro_numero: valores.carta_docente_registro_numero?.trim(),
       carta_docente_registro_fecha: this.iso(valores.carta_docente_registro_fecha),
       asunto: valores.asunto?.trim(),
@@ -681,7 +698,6 @@ export class VistaExpediente implements OnInit, OnDestroy {
         numero: numero,
         anio: anio,
         fecha: this.iso(valores.fecha) ?? '',
-        ciudad: 'Abancay',
         carta_docente_registro_numero: valores.carta_docente_registro_numero?.trim() || null,
         carta_docente_registro_fecha: this.iso(valores.carta_docente_registro_fecha) ?? null,
         asunto: valores.asunto?.trim() || null,
@@ -1031,7 +1047,8 @@ export class VistaExpediente implements OnInit, OnDestroy {
 
   protected descargarDocGenerado(doc: DocumentoGeneradoDetalle): void {
     const detalle = this.detalle();
-    if (!detalle || !this.versionesCarta().some((version) => version.id === doc.id)) {
+    const esOpinionCalidad = doc.tipo === 'OPINION_TECNICA';
+    if (!detalle || !(esOpinionCalidad ? this.puedeVerCartaCalidad() && (detalle.documentos_generados ?? []).some((version) => version.id === doc.id) : this.versionesCarta().some((version) => version.id === doc.id))) {
       return;
     }
     this.documentoService.obtenerBlob(detalle.id, doc.id, 'docx', true).subscribe({
@@ -1039,12 +1056,12 @@ export class VistaExpediente implements OnInit, OnDestroy {
         const url = URL.createObjectURL(blob);
         const enlace = document.createElement('a');
         enlace.href = url;
-        enlace.download = doc.nombre_archivo || `CARTA_VRIN_v${doc.version}.docx`;
+        enlace.download = doc.nombre_archivo || (esOpinionCalidad ? `CARTA_CALIDAD_v${doc.version}.docx` : `CARTA_VRIN_v${doc.version}.docx`);
         document.body.appendChild(enlace);
         enlace.click();
         enlace.remove();
         URL.revokeObjectURL(url);
-        this.sincronizarDocumentoDrive(detalle.id, doc);
+        if (!esOpinionCalidad) this.sincronizarDocumentoDrive(detalle.id, doc);
       },
       error: () => {
         this.mensajes.add({
@@ -1057,7 +1074,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
   }
 
   private sincronizarDocumentoDrive(expedienteId: number, doc: DocumentoGeneradoDetalle): void {
-    if (this.sincronizandoDriveId() === doc.id) return;
+    if (doc.tipo === 'OPINION_TECNICA' || this.auth.usuarioActual()?.rol_codigo === 'CALIDAD' || this.sincronizandoDriveId() === doc.id) return;
     const esResolucion = doc.tipo === 'RESOLUCION';
     const tipo = esResolucion ? 'Resolución' : 'Carta';
     this.sincronizandoDriveId.set(doc.id);
@@ -1117,6 +1134,11 @@ export class VistaExpediente implements OnInit, OnDestroy {
     if (this.expedienteId) {
       this.cargar(this.expedienteId);
     }
+  }
+
+  protected alGenerarOpinion(): void {
+    this.dialogoOpinion.set(false);
+    if (this.expedienteId) this.cargar(this.expedienteId);
   }
 
   protected confirmarSubsanacion(): void {
@@ -1701,15 +1723,22 @@ export class VistaExpediente implements OnInit, OnDestroy {
     return (palabras[0]?.[0] ?? '') + (palabras[1]?.[0] ?? '');
   }
 
-  protected checklistItems(checklist: Record<string, boolean>): { etiqueta: string; cumple: boolean }[] {
+  protected checklistItems(checklist: Record<string, string | boolean>): { etiqueta: string; estado: 'CUMPLE' | 'CONDICIONADO' | 'NO CUMPLE' }[] {
     const etiquetas: Record<string, string> = {
+      revista_indexada: 'Revista indexada',
+      alcance_reglamento: 'Alcance del Reglamento',
+      declaracion_jurada: 'Declaración jurada del docente (Anexo 2)',
       carta_aceptacion: 'Carta Oficial de Aceptación',
       docente_ordinario_contratado: 'Docente Ordinario/Contratado',
-      afiliacion_universidad: 'Contar con afiliación a la Universidad',
+      afiliacion_universidad: 'Afiliación institucional',
     };
-    return Object.entries(checklist).map(([clave, cumple]) => ({
+    return Object.entries(checklist).map(([clave, valor]) => ({
       etiqueta: etiquetas[clave] ?? clave,
-      cumple: Boolean(cumple),
+      estado: clave === 'carta_aceptacion' && valor === 'en_revision'
+        ? 'CONDICIONADO'
+        : valor === true || valor === 'cumple' || valor === 'aceptada' || valor === 'verificada'
+          ? 'CUMPLE'
+          : 'NO CUMPLE',
     }));
   }
 

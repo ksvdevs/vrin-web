@@ -1,5 +1,6 @@
 // Fase 3 — shape de GET /api/expedientes/{id} (ExpedienteController@show).
 import { EstadoExpediente } from './expediente.model';
+import { Categoria } from './docente.model';
 
 export interface ArchivoDetalle {
   id: number;
@@ -29,7 +30,7 @@ export interface TransicionDisponible {
 
 export interface DocumentoGeneradoDetalle {
   id: number;
-  tipo: 'CARTA_VRIN' | 'RESOLUCION';
+  tipo: 'CARTA_VRIN' | 'RESOLUCION' | 'OPINION_TECNICA';
   version: number;
   nombre_archivo?: string;
   drive_file_id?: string | null;
@@ -61,6 +62,7 @@ export interface ExpedienteDetalle {
     dni: string;
     grado: string;
     tipo_contrato: string;
+    categoria: Categoria | null;
     email: string | null;
     escuela: { id: number; nombre: string } | null;
     facultad: { id: number; nombre: string } | null;
@@ -69,6 +71,7 @@ export interface ExpedienteDetalle {
     titulo: string;
     revista: string;
     base_indexadora: string;
+    bases_indexadoras?: string[];
     cuartil: string;
     monto_solicitado: number;
     doi: string | null;
@@ -76,11 +79,20 @@ export interface ExpedienteDetalle {
   } | null;
   validacion_calidad: {
     resultado: string;
-    checklist: Record<string, boolean> | null;
+    checklist: Record<string, string | boolean> | null;
+    editorial_revista?: string | null;
+    opinion_tipo?: string | null;
+    etapa_revision?: string | null;
     observacion: string | null;
-    ultimo_motivo_reevaluacion?: string | null;
     validado_at: string | null;
     validado_por: string | null;
+  } | null;
+  carta_opinion_tecnica?: {
+    numero: number;
+    anio: number;
+    fecha: string;
+    codigo: string;
+    tipo: string;
   } | null;
   carta_vrin: {
     numero: string;
@@ -140,11 +152,8 @@ export interface ExpedienteDetalle {
 
 export interface ValidacionPayload {
   resultado: 'CUMPLE' | 'NO_CUMPLE';
-  checklist: {
-    carta_aceptacion: boolean;
-    docente_ordinario_contratado: boolean;
-    afiliacion_universidad: boolean;
-  };
+  checklist: Record<string, string | boolean>;
+  editorial_revista?: string | null;
+  etapa_revision?: string | null;
   observacion?: string | null;
-  motivo_correccion?: string | null;
 }

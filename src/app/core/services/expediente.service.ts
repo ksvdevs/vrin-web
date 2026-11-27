@@ -27,8 +27,25 @@ export interface FiltrosExpediente {
   busqueda?: string;
   periodo?: number;
   estado?: string;
+  validacion?: 'PENDIENTE' | 'VALIDADO';
   desde?: string;
   hasta?: string;
+}
+
+export interface OpinionTecnicaPayload {
+  numero: number;
+  fecha: string;
+  serie: string;
+  denominacion_anio: string;
+  saludo_destinatario: string;
+  destinatario: string;
+  cargo_destinatario: string;
+  firmante: string;
+  cargo_firmante: string;
+}
+
+export interface OpinionTecnicaSugerencia extends Omit<OpinionTecnicaPayload, 'numero' | 'fecha'> {
+  siguiente_numero: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -58,6 +75,7 @@ export class ExpedienteService {
     if (filtros.estado) {
       params['estado'] = filtros.estado;
     }
+    if (filtros.validacion) params['validacion'] = filtros.validacion;
     if (filtros.desde) {
       params['desde'] = filtros.desde;
     }
@@ -76,6 +94,18 @@ export class ExpedienteService {
     payload: ValidacionPayload,
   ): Observable<{ estado: EstadoExpediente; validacion: unknown }> {
     return this.api.post(`/expedientes/${id}/validacion`, payload);
+  }
+
+  sugerirOpinionTecnica(anio: number): Observable<OpinionTecnicaSugerencia> {
+    return this.api.get('/cartas-opinion-tecnica/sugerencia', { anio });
+  }
+
+  generarOpinionTecnica(id: number, payload: OpinionTecnicaPayload): Observable<{ carta: { codigo: string }; documento: { id: number } }> {
+    return this.api.post(`/expedientes/${id}/opinion-tecnica`, payload);
+  }
+
+  previsualizarOpinionTecnica(id: number, payload: OpinionTecnicaPayload): Observable<Blob> {
+    return this.api.postBlob(`/expedientes/${id}/opinion-tecnica/preview`, payload);
   }
 
   marcarDocumentosCompletos(

@@ -251,10 +251,6 @@ $violeta: #eef2ff;
     }
   }
 
-  &-observaciones {
-    border-color: var(--p-amber-200);
-    background: var(--p-amber-50);
-  }
 }
 
 .fila-datos {
@@ -355,21 +351,6 @@ $violeta: #eef2ff;
 
 .contador {
   margin-left: auto;
-}
-
-.observacion {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-
-  &-texto {
-    margin: 0;
-    font-size: 0.9rem;
-  }
-
-  small {
-    color: var(--p-text-muted-color);
-  }
 }
 
 .pendiente {

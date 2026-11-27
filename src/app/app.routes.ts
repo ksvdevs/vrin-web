@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard, guestGuard } from './core/guards/auth.guard';
 
 import { LayoutComponent } from './shared/layout/layout';
 
@@ -22,7 +22,7 @@ export const routes: Routes = [
         ],
       },
       { path: 'expedientes/:id', loadComponent: () => import('./features/expedientes/expediente/expediente').then(m => m.VistaExpediente) },
-      { path: 'plantillas', loadComponent: () => import('./features/plantillas/plantillas').then(m => m.Plantillas) },
+      { path: 'plantillas', canActivate: [adminGuard], loadComponent: () => import('./features/plantillas/plantillas').then(m => m.Plantillas) },
       { path: 'usuarios', loadComponent: () => import('./features/usuarios/usuarios').then(m => m.Usuarios) },
       { path: 'roles', loadComponent: () => import('./features/roles/roles').then(m => m.Roles) },
     ]

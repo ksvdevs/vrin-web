@@ -4,100 +4,77 @@
       <header class="cabecera">
         <span class="icono-cabecera"><i class="pi pi-check-square" aria-hidden="true"></i></span>
         <div class="titulo">
-          <h1 id="titulo-validacion">{{ esReevaluacion() ? 'Reevaluar Expediente de Artículo Financiado' : 'Validación de Expediente de Artículo Financiado' }}</h1>
-          <p class="subtitulo">Requisitos técnicos para el financiamiento de publicación (Etapa 1)</p>
+          <h1 id="titulo-validacion">{{ esReevaluacion() ? 'Reevaluar expediente de artículo financiado' : 'Validación de expediente de artículo financiado' }}</h1>
+          <p>Requisitos técnicos para el financiamiento de publicación (Etapa 1)</p>
         </div>
         <button type="button" class="cerrar" aria-label="Cerrar" (click)="visible.set(false)"><i class="pi pi-times" aria-hidden="true"></i></button>
       </header>
-
       @if (expediente(); as e) {
         <form class="cuerpo" [formGroup]="formulario">
           <section class="resumen tarjeta" aria-label="Datos del expediente">
-            <div class="fila-dato">
-              <span class="etiqueta">Expediente</span>
-              <strong>{{ e.codigo }}</strong>
-            </div>
-            <div class="fila-dato">
-              <span class="etiqueta">Docente</span>
-              <strong>{{ e.docente?.nombre_completo }} — DNI: {{ e.docente?.dni }}</strong>
-            </div>
-            <div class="fila-dato">
-              <span class="etiqueta">Artículo</span>
-              <strong>{{ e.articulo?.titulo }}</strong>
-            </div>
-            <div class="fila-dato">
-              <span class="etiqueta">Carta docente</span>
-              <strong>
-                {{ e.carta_docente_numero }} ·
-                {{ fechaCorta(e.carta_docente_fecha) }}
-              </strong>
-            </div>
+            <div class="fila-dato"><span class="etiqueta">Expediente</span><strong>{{ e.codigo }}</strong></div>
+            <div class="fila-dato"><span class="etiqueta">Docente</span><strong>{{ e.docente?.nombre_completo }} — DNI: {{ e.docente?.dni }}</strong></div>
+            <div class="fila-dato"><span class="etiqueta">Artículo</span><strong>{{ e.articulo?.titulo }}</strong></div>
+            <div class="fila-dato"><span class="etiqueta">Indexación</span><strong>{{ e.articulo?.bases_indexadoras?.join(', ') || e.articulo?.base_indexadora }} · {{ e.articulo?.cuartil }}</strong></div>
+            <div class="fila-dato"><span class="etiqueta">Carta docente</span><strong>{{ e.carta_docente_numero }} · {{ fechaCorta(e.carta_docente_fecha) }}</strong></div>
+          </section>
+
+          <section class="tarjeta campo" aria-label="Información complementaria">
+            <h2>Información complementaria</h2>
+            <label for="editorial-revista">Editorial de la revista (opcional)</label>
+            <input id="editorial-revista" formControlName="editorial_revista" maxlength="255" placeholder="Ej. MDPI, Elsevier, Springer" />
           </section>
 
           <section class="requisitos tarjeta">
             <div class="requisitos-cabecera">
               <span class="icono-tarjeta"><i class="pi pi-list-check" aria-hidden="true"></i></span>
-              <div class="titulo-seccion"><h2>Checklist de requisitos</h2><p>Comprueba las condiciones antes de guardar la validación.</p></div>
-              <span class="badge-verificados" [class.completo]="verificados === 3">{{ verificados }}/3 Verificados</span>
+              <div class="titulo-seccion"><h2>Checklist de requisitos</h2><p>Evaluación del artículo 8 del Reglamento</p></div>
+              <span class="badge-verificados" [class.completo]="verificados === 5">{{ verificados }}/5 Verificados</span>
             </div>
 
             @for (requisito of requisitos; track requisito.clave) {
               <div class="requisito">
-                <div class="requisito-texto">
-                  <strong>{{ requisito.etiqueta }}</strong>
-                  <small>{{ requisito.ayuda }}</small>
-                </div>
-                <p-select
-                  [formControl]="formulario.controls[requisito.clave]"
-                  [options]="opciones"
-                  optionLabel="label"
-                  optionValue="value"
-                  placeholder="Selecciona"
-                  appendTo="body"
-                  styleClass="select-ancho"
-                />
+                <div class="requisito-texto"><strong>{{ requisito.etiqueta }}</strong><small>{{ requisito.ayuda }}</small></div>
+                <p-select [formControl]="formulario.controls[requisito.clave]" [options]="opciones" optionLabel="label" optionValue="value" placeholder="Seleccionar" appendTo="body" styleClass="select-ancho" />
               </div>
             }
-            @if (requisitosPendientes && formulario.touched) {
-              <small class="error">Debes verificar los 3 requisitos para guardar.</small>
+
+            <fieldset class="requisito requisito-opciones">
+              <legend>4. Carta oficial de aceptación</legend>
+              <small>Estado de aceptación del artículo científico. Selecciona una opción.</small>
+              @for (opcion of opcionesCarta; track opcion.value) {
+                <label><input type="radio" formControlName="carta_aceptacion" [value]="opcion.value" />{{ opcion.label }}</label>
+              }
+            </fieldset>
+
+            @if (formulario.controls.carta_aceptacion.value === 'en_revision') {
+              <div class="campo">
+                <label for="etapa-revision">Etapa de revisión del artículo *</label>
+                <input id="etapa-revision" formControlName="etapa_revision" maxlength="255" placeholder="Ej. proceso de levantamiento de observaciones" />
+                @if (formulario.controls.etapa_revision.touched && formulario.controls.etapa_revision.invalid) {<small class="error">Describe la etapa de revisión para la opinión condicionada.</small>}
+              </div>
             }
+
+            <div class="requisito requisito-declaracion">
+              <div class="requisito-texto"><strong>Declaración jurada del docente (Anexo 2)</strong></div>
+              <p-select formControlName="declaracion_jurada" [options]="opcionesDeclaracion" optionLabel="label" optionValue="value" placeholder="Seleccionar" appendTo="body" styleClass="select-ancho" />
+            </div>
+
             <div class="resultado-previa">
               <span>Resultado automático:</span>
-              <span class="badge-resultado" [class.cumple]="resultado === 'CUMPLE'">{{ resultado === 'CUMPLE' ? 'CUMPLE — Pasar a validado' : 'NO CUMPLE' }}</span>
+              <span class="badge-resultado" [class.cumple]="resultado === 'CUMPLE'" [class.revisar]="resultado === 'REVISAR'">{{ opinionTipo === 'FAVORABLE' ? 'OPINIÓN FAVORABLE' : opinionTipo === 'FAVORABLE_CONDICIONADA' ? 'FAVORABLE CONDICIONADA' : opinionTipo === 'INCOMPLETA' ? 'COMPLETAR REQUISITOS' : 'NO CUMPLE' }}</span>
             </div>
 
             <div class="campo">
-              <label for="observacion">Observación @if (observacionObligatoria) {<span aria-hidden="true">*</span>} @else {(opcional)}</label>
-              <textarea
-                pTextarea
-                id="observacion"
-                formControlName="observacion"
-                [attr.aria-required]="observacionObligatoria"
-                [attr.aria-invalid]="formulario.controls.observacion.invalid"
-                [attr.aria-describedby]="observacionObligatoria && formulario.controls.observacion.invalid ? 'observacion-ayuda' : null"
-                [rows]="3"
-                [autoResize]="true"
-                placeholder="Describe el motivo. Toda observación registrada marcará el expediente como No cumple."
-              ></textarea>
-              @if (observacionObligatoria && formulario.controls.observacion.invalid) {
-                <small id="observacion-ayuda" class="error">Describe el motivo cuando algún requisito no cumple.</small>
-              }
+              <label for="observacion">Observaciones (opcional)</label>
+              <small>Esta nota no cambia el resultado; el resultado se calcula con el checklist.</small>
+              <textarea pTextarea id="observacion" formControlName="observacion" [rows]="3" [autoResize]="true" placeholder="Registrar observaciones de la evaluación..."></textarea>
             </div>
-            @if (esReevaluacion()) {
-              <div class="campo">
-                <label for="motivo-correccion">Motivo de la reevaluación *</label>
-                <textarea pTextarea id="motivo-correccion" formControlName="motivo_correccion" [rows]="3" [autoResize]="true" maxlength="500" placeholder="Explica por qué se corrige la evaluación anterior"></textarea>
-                @if (formulario.controls.motivo_correccion.touched && (formulario.controls.motivo_correccion.value?.trim()?.length ?? 0) < 10) {
-                  <small class="error">Escribe un motivo de al menos 10 caracteres.</small>
-                }
-              </div>
-            }
           </section>
         </form>
-
         <footer class="pie">
           <button type="button" class="boton-secundario" (click)="visible.set(false)">Cancelar</button>
-          <button type="button" class="boton-primario" [disabled]="formulario.invalid || guardando() || (esReevaluacion() && (formulario.controls.motivo_correccion.value?.trim()?.length ?? 0) < 10)" (click)="guardar()">
+          <button type="button" class="boton-primario" [disabled]="formulario.invalid || resultado === 'REVISAR' || guardando()" (click)="guardar()">
             @if (guardando()) {<i class="pi pi-spin pi-spinner" aria-hidden="true"></i>} @else {<i class="pi pi-check" aria-hidden="true"></i>}
             {{ esReevaluacion() ? 'Guardar reevaluación' : 'Guardar Validación' }}
           </button>

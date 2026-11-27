@@ -7,6 +7,7 @@
     [expediente]="detalle()"
     (guardado)="alValidado()"
   />
+  <app-opinion-tecnica-dialog [(visible)]="dialogoOpinion" [expediente]="detalle()" (guardado)="alGenerarOpinion()" />
 
   @if (detalle(); as e) {
     <header class="barra sgr-page-header">
@@ -36,7 +37,7 @@
           <p-button
             label="Validar Requisitos"
             icon="pi pi-check-square"
-            styleClass="sgr-primary-button"
+            severity="warn"
             (onClick)="drawerValidacion.set(true)"
           />
         }
@@ -59,6 +60,9 @@
               <span class="registro-icono"><i class="pi pi-file"></i></span>
               <div><h2>Registro de la solicitud</h2><p>Valida la carta y confirma los requisitos del docente.</p></div>
               <div class="registro-acciones">
+                @if (auth.usuarioActual()?.rol_codigo === 'CALIDAD') {
+                  <p-button label="Generar carta" icon="pi pi-file-edit" [disabled]="!puedeGenerarOpinion()" (onClick)="dialogoOpinion.set(true)" />
+                }
                 @if (puedeReevaluar()) {
                   <p-button label="Reevaluar" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="drawerValidacion.set(true)" />
                 }
@@ -90,13 +94,34 @@
               @if (v.checklist) {
                 <ul class="requisitos-solicitud">
                   @for (item of checklistVista(); track item.etiqueta) {
-                    <li><span class="requisito-icono" [class.no-cumple]="!item.cumple"><i [class]="item.cumple ? 'pi pi-check' : 'pi pi-times'"></i></span><span>{{ item.etiqueta }}</span><strong [class.no-cumple]="!item.cumple">{{ item.cumple ? 'CUMPLE' : 'NO CUMPLE' }}</strong></li>
+                    <li><span class="requisito-icono" [class.no-cumple]="item.estado === 'NO CUMPLE'" [class.condicionado]="item.estado === 'CONDICIONADO'"><i [class]="item.estado === 'NO CUMPLE' ? 'pi pi-times' : item.estado === 'CONDICIONADO' ? 'pi pi-clock' : 'pi pi-check'"></i></span><span>{{ item.etiqueta }}</span><strong [class.no-cumple]="item.estado === 'NO CUMPLE'" [class.condicionado]="item.estado === 'CONDICIONADO'">{{ item.estado === 'CONDICIONADO' ? 'CUMPLE CON CONDICIÓN' : item.estado }}</strong></li>
                   }
                 </ul>
               }
               @if (v.observacion) { <p class="observacion-texto">{{ v.observacion }}</p> }
             } @else { <p class="pendiente">Pendiente de validación por Calidad.</p> }
           </section>
+          @if (puedeVerCartaCalidad() && e.carta_opinion_tecnica; as opinion) {
+            <div class="archivo-solicitud documento-generado">
+              <span class="word-insignia">DOCX</span>
+              <div class="archivo-info"><strong>CARTA N° {{ opinion.codigo }}</strong><small>Opinión técnica {{ opinion.tipo === 'DESFAVORABLE' ? 'no favorable' : opinion.tipo === 'FAVORABLE_CONDICIONADA' ? 'favorable condicionada' : 'favorable' }}</small></div>
+              @if (docOpinionTecnica(); as doc) {
+                <p-button label="Ver carta de Calidad" icon="pi pi-eye" severity="secondary" [outlined]="true" (onClick)="verVersionCarta(doc)" />
+                <p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar carta de Calidad" (onClick)="descargarDocGenerado(doc)" />
+              }
+            </div>
+          }
+          @if (puedeVerCartaCalidad() && opinionesAnteriores().length) {
+            <details class="historial-cartas"><summary>Ver cartas anteriores de Calidad</summary>
+              @for (version of opinionesAnteriores(); track version.id) {
+                <div class="archivo-solicitud documento-generado"><span class="word-insignia">DOCX</span>
+                  <div class="archivo-info"><strong>{{ version.nombre_archivo }}</strong><small>Versión anterior · {{ version.generado_at }}</small></div>
+                  <p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver carta anterior de Calidad" (onClick)="verVersionCarta(version)" />
+                  <p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar carta anterior de Calidad" (onClick)="descargarDocGenerado(version)" />
+                </div>
+              }
+            </details>
+          }
           <div class="siguiente-solicitud"><p-button label="Siguiente" icon="pi pi-chevron-right" iconPos="right" [disabled]="!pasoDisponible(1)" (onClick)="cambiarPaso(1)" /></div>
         }
         @if (indiceActivoVisible() === 1) {
@@ -192,7 +217,7 @@
                 <div class="fila"><div class="campo"><label>Carta de Calidad</label><div class="valor-carta">{{ cv.carta_calidad || '—' }}</div></div><div class="campo"><label>Registro de Calidad</label><div class="valor-carta">{{ cv.registro_mp_calidad || '—' }}</div></div></div>
                 <div class="fila"><div class="campo"><label>Registro de carta docente</label><div class="valor-carta">{{ e.carta_docente_registro_numero || e.registro_mp_numero || '—' }}</div></div><div class="campo"><label>Fecha de registro de carta docente</label><div class="valor-carta">{{ formatoFecha(e.carta_docente_registro_fecha) }}</div></div></div>
               </div>
-            } @else { <p class="pendiente">La generación de la carta requiere validación de Calidad y permisos de Secretaría o Administración.</p> }
+            } @else { <p class="pendiente">La generación de la carta requiere una opinión favorable emitida por Calidad y permisos de Secretaría o Administración.</p> }
           </section>
           <div class="acciones-carta-opp">
             @if (puedeGenerarCarta() || editandoCarta()) {
@@ -468,22 +493,6 @@
           </section>
         }
 
-        @if (observacionesPendientes().length > 0) {
-          <section class="tarjeta tarjeta-observaciones">
-            <h2 class="tarjeta-titulo">
-              <i class="pi pi-exclamation-triangle"></i> Observaciones pendientes
-            </h2>
-            @for (obs of observacionesPendientes(); track obs.id) {
-              <div class="observacion">
-                <p-tag [value]="obs.origen" severity="warn" />
-                <div>
-                  <p class="observacion-texto">{{ obs.texto }}</p>
-                  <small>Etapa {{ obs.etapa }} · {{ obs.created_at }}</small>
-                </div>
-              </div>
-            }
-          </section>
-        }
       </div>
 
       <div class="columna-derecha">
@@ -494,7 +503,7 @@
             </div>
             <div class="docente-cabecera"><span class="avatar">{{ iniciales(e.docente?.nombre_completo) }}</span><div><strong>{{ e.docente?.nombre_completo ?? '—' }}</strong><p class="dato-simple">{{ e.docente ? condicionLaboral(e.docente.tipo_contrato) : '—' }} · {{ e.docente?.facultad?.nombre ?? '—' }}</p></div></div>
             <div class="datos-docente"><p><strong>Facultad:</strong> {{ e.docente?.facultad?.nombre ?? '—' }}</p><p><strong>Escuela profesional:</strong> {{ e.docente?.escuela?.nombre ?? '—' }}</p></div>
-            <div class="resumen-articulo"><span class="etiqueta">Artículo</span><p>{{ e.articulo?.titulo ?? 'Sin artículo registrado' }}</p><div class="insignias-articulo"><span>{{ e.articulo?.base_indexadora ?? '—' }}</span><span>{{ e.articulo?.cuartil ?? '—' }}</span><span>{{ e.articulo?.revista ?? '—' }}</span></div></div>
+            <div class="resumen-articulo"><span class="etiqueta">Artículo</span><p>{{ e.articulo?.titulo ?? 'Sin artículo registrado' }}</p><div class="insignias-articulo"><span>{{ e.articulo?.bases_indexadoras?.join(', ') || e.articulo?.base_indexadora || '—' }}</span><span>{{ e.articulo?.cuartil ?? '—' }}</span><span>{{ e.articulo?.revista ?? '—' }}</span></div></div>
             <div class="fila-datos resumen-meta">
               <div class="dato"><span class="etiqueta">Monto solicitado</span><strong>{{ formatoSoles(e.articulo?.monto_solicitado) }}</strong></div>
               <div class="dato"><span class="etiqueta">Expediente</span><strong>{{ e.codigo }}</strong></div>
@@ -517,7 +526,7 @@
   <p-dialog [(visible)]="vistaCartaVrinVisible" [modal]="true" [draggable]="false" [resizable]="false"
     [style]="{ width: '1120px', maxWidth: '96vw' }" styleClass="vista-carta-opp" [dismissableMask]="!guardandoCarta()" [closable]="!guardandoCarta()">
     <ng-template #header>
-      <div class="vista-cabecera"><span class="registro-icono"><i class="pi pi-file"></i></span><div><span class="vista-kicker">{{ vistaBorrador() ? 'Vista previa' : 'Documento generado' }}</span><h2>Carta para la Oficina de Planeamiento y Presupuesto</h2><p>{{ vistaBorrador() ? 'Revisa el documento antes de generarlo y guardarlo en el expediente.' : 'Consulta la versión ' + documentoVista()?.version + ' de la carta guardada en el expediente.' }}</p></div></div>
+      <div class="vista-cabecera"><span class="registro-icono"><i class="pi pi-file"></i></span><div><span class="vista-kicker">{{ vistaBorrador() ? 'Vista previa' : 'Documento generado' }}</span><h2>{{ documentoVista()?.tipo === 'OPINION_TECNICA' ? 'Carta de opinión técnica de Calidad' : 'Carta para la Oficina de Planeamiento y Presupuesto' }}</h2><p>{{ vistaBorrador() ? 'Revisa el documento antes de generarlo y guardarlo en el expediente.' : 'Consulta la versión ' + documentoVista()?.version + ' de la carta guardada en el expediente.' }}</p></div></div>
     </ng-template>
     @if (detalle(); as e) {
       <div class="vista-cuerpo">
@@ -537,7 +546,7 @@
         </aside>
         <div class="vista-papel">
           @if (urlVersionCarta(); as url) {
-            <iframe [src]="url" title="Carta para OPP" class="pdf-carta-opp"></iframe>
+            <iframe [src]="url" [title]="documentoVista()?.tipo === 'OPINION_TECNICA' ? 'Carta de Calidad' : 'Carta para OPP'" class="pdf-carta-opp"></iframe>
           } @else {
             <div class="pdf-pendiente" role="status">
               @if (vistaBorrador() && errorVersionCarta()) { <p>{{ mensajeErrorPreview() }}</p><p-button label="Reintentar" (onClick)="confirmarGenerarCarta()" /> }
@@ -558,7 +567,14 @@
           @if (borradorWordListo()) { <p-button label="Abrir borrador Word" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="descargarBorradorCarta()" /> }
           <p-button label="Volver a editar" icon="pi pi-pencil" severity="secondary" [outlined]="true" [disabled]="guardandoCarta()" (onClick)="vistaCartaVrinVisible.set(false)" />
           <p-button [label]="editandoCarta() ? 'Generar y guardar nueva versión' : 'Generar y guardar carta'" icon="pi pi-file" [loading]="guardandoCarta()" [disabled]="errorVersionCarta() || !borradorWordListo()" (onClick)="generarCarta()" />
-        } @else { @if (documentoVista(); as version) { <p-button label="Descargar Word y guardar en Drive" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="sincronizandoDriveId() === version.id" (onClick)="descargarDocGenerado(version)" /><p-button label="Abrir carpeta en Drive" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="abrirCarpetaCartasDrive()" /> } <p-button label="Cerrar" severity="secondary" [outlined]="true" (onClick)="vistaCartaVrinVisible.set(false)" /> }</div>
+        } @else { @if (documentoVista(); as version) {
+          @if (version.tipo === 'OPINION_TECNICA') {
+            <p-button label="Descargar Word" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="descargarDocGenerado(version)" />
+          } @else {
+            <p-button label="Descargar Word y guardar en Drive" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="sincronizandoDriveId() === version.id" (onClick)="descargarDocGenerado(version)" />
+            <p-button label="Abrir carpeta en Drive" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="abrirCarpetaCartasDrive()" />
+          }
+        } <p-button label="Cerrar" severity="secondary" [outlined]="true" (onClick)="vistaCartaVrinVisible.set(false)" /> }</div>
       </div>
     </ng-template>
   </p-dialog>

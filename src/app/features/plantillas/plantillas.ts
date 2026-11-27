@@ -59,10 +59,12 @@ export class Plantillas implements OnInit {
   protected readonly archivoSeleccionado = signal<File | null>(null);
   protected readonly dialogoEdicion = signal(false);
   protected readonly editando = signal(false);
+  protected readonly seleccionando = signal<number | null>(null);
   protected readonly plantillaEnEdicion = signal<Plantilla | null>(null);
 
   protected readonly tipos = signal<TipoDocumento[]>([]);
   protected readonly esAdmin = computed(() => this.auth.usuarioActual()?.rol_codigo === 'ADMINISTRADOR_GENERAL');
+  protected readonly puedeSeleccionarVigente = computed(() => this.auth.usuarioActual()?.rol_codigo === 'ADMINISTRADOR_GENERAL');
 
   protected readonly formulario = this.fb.group({
     nombre: ['', [Validators.required, Validators.maxLength(150)]],
@@ -230,6 +232,27 @@ export class Plantillas implements OnInit {
       rejectLabel: 'Cancelar',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => this.eliminar(plantilla),
+    });
+  }
+
+  protected seleccionarVigente(plantilla: Plantilla): void {
+    if (!this.puedeSeleccionarVigente() || plantilla.estado !== 'ACTIVO' || plantilla.sin_mapeo.length > 0 || plantilla.vigente || this.seleccionando() !== null || !plantilla.tipo_documento) return;
+    this.seleccionando.set(plantilla.id);
+    this.seleccionService.seleccionar({
+      modulo: 'ARTICULOS',
+      tipo_documento_id: plantilla.tipo_documento.id,
+      plantilla_id: plantilla.id,
+    }).subscribe({
+      next: () => {
+        this.seleccionando.set(null);
+        this.seleccionService.catalogo.set(null);
+        this.mensajes.add({ severity: 'success', summary: 'Plantilla vigente', detail: plantilla.nombre });
+        this.cargar(Math.floor(this.primeraFila / this.registrosPorPagina) + 1);
+      },
+      error: (error) => {
+        this.seleccionando.set(null);
+        this.mensajes.add({ severity: 'error', summary: 'No se pudo seleccionar', detail: (error as { error?: { message?: string } })?.error?.message ?? 'Verifica los campos de la plantilla.' });
+      },
     });
   }
 

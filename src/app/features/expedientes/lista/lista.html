@@ -1,4 +1,4 @@
-﻿<section class="lista-page" aria-labelledby="titulo-expedientes">
+<section class="lista-page" aria-labelledby="titulo-expedientes">
   <p-toast />
   <app-validacion-expediente
     [(visible)]="dialogoValidacion"
@@ -15,6 +15,20 @@
     </div>
     <div class="acciones-cabecera">
       @if (esAdmin()) {
+        <label class="selector-plantilla selector-opinion" title="Plantilla vigente para la carta de opinión técnica de Calidad">
+          <span class="sr-only">Plantilla de opinión técnica de Calidad vigente</span>
+          <select
+            [ngModel]="seleccionOpinionTecnicaId()" [disabled]="actualizandoPlantillas() || tipoOpinionTecnicaId() === null || plantillasOpinionTecnica().length === 0"
+            (ngModelChange)="alCambiarPlantilla(tipoOpinionTecnicaId(), $event)"
+            aria-label="Plantilla de opinión técnica de Calidad vigente"
+          >
+            <option [ngValue]="null" disabled>{{ actualizandoPlantillas() ? 'Cargando plantilla…' : 'Carta de Calidad' }}</option>
+            @for (plantilla of plantillasOpinionTecnica(); track plantilla.id) {
+              <option [ngValue]="plantilla.id">Calidad · {{ plantilla.codigo }} · v{{ plantilla.version }}</option>
+            }
+          </select>
+          <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </label>
         <label class="selector-plantilla">
           <span class="sr-only">Plantilla de carta vigente</span>
           <select
@@ -73,13 +87,12 @@
         </div>
       </div>
       <div class="filtro-campo filtro-estado">
-        <label for="expedientes-estado">Estado</label>
+        <label for="expedientes-estado">Estado de validación</label>
         <div class="filtro-rapido">
-          <select id="expedientes-estado" formControlName="estado" (change)="aplicarFiltros()">
+          <select id="expedientes-estado" formControlName="validacion" (change)="aplicarFiltros()">
             <option [ngValue]="null">Todos</option>
-            @for (estado of opcionesEstado; track estado.value) {
-              <option [ngValue]="estado.value">{{ estado.label }}</option>
-            }
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="VALIDADO">Validado</option>
           </select>
           <i class="pi pi-chevron-down" aria-hidden="true"></i>
         </div>
@@ -130,12 +143,15 @@
       aria-label="Lista de expedientes"
       [attr.aria-busy]="cargando()"
     >
-      <table>
+      <table [class.sin-validacion]="esSecretariaOAdmin()">
         <colgroup>
           <col class="col-expediente" />
           <col class="col-docente" />
           <col class="col-articulo" />
           <col class="col-progreso" />
+          @if (!esSecretariaOAdmin()) {
+            <col class="col-validacion" />
+          }
           <col class="col-accion" />
         </colgroup>
         <thead>
@@ -144,19 +160,22 @@
             <th scope="col">Docente solicitante</th>
             <th scope="col">Artículo científico</th>
             <th scope="col">Progreso</th>
+            @if (!esSecretariaOAdmin()) {
+              <th scope="col">Validación</th>
+            }
             <th scope="col">Acción</th>
           </tr>
         </thead>
         <tbody>
           @if (cargando()) {
             <tr>
-              <td colspan="5" class="estado-lista">
+              <td [attr.colspan]="esSecretariaOAdmin() ? 5 : 6" class="estado-lista">
                 <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Cargando expedientes…
               </td>
             </tr>
           } @else if (errorCarga()) {
             <tr>
-              <td colspan="5" class="estado-lista">
+              <td [attr.colspan]="esSecretariaOAdmin() ? 5 : 6" class="estado-lista">
                 No se pudieron cargar los expedientes.
                 <button type="button" class="boton-filtros" (click)="cargar(paginaActual())">
                   Reintentar
@@ -184,7 +203,7 @@
                 <td>
                   <span class="articulo" [title]="fila.titulo ?? ''">{{ fila.titulo ?? '—' }}</span
                   ><small class="indexacion"
-                    >{{ fila.base_indexadora ?? 'Sin indexación' }}
+                    >{{ fila.bases_indexadoras?.join(', ') || fila.base_indexadora || 'Sin indexación' }}
                     @if (fila.cuartil) {
                       · {{ fila.cuartil }}
                     }
@@ -193,10 +212,13 @@
                 <td>
                   <app-badge-etapa [estado]="fila.estado" [etapa]="fila.etapa" [compacto]="true" />
                 </td>
+                @if (!esSecretariaOAdmin()) {
+                  <td><span class="estado-validacion" [class.validado]="fila.estado_validacion === 'VALIDADO'">{{ fila.estado_validacion === 'VALIDADO' ? 'Validado' : 'Pendiente' }}</span></td>
+                }
                 <td>
                   <div class="acciones-fila">
-                    <button type="button" class="accion-principal" (click)="ejecutarAccion(fila)">
-                      {{ fila.accion_principal.etiqueta
+                    <button type="button" class="accion-principal" [class.validar-requisitos]="fila.accion_principal.clave === 'validar'" (click)="ejecutarAccion(fila)">
+                      {{ fila.accion_principal.clave === 'generar_opinion' ? 'Ver Expediente' : fila.accion_principal.etiqueta
                       }}<i class="pi pi-angle-right" aria-hidden="true"></i>
                     </button>
                     @if (puedeModificar(fila) || puedeRetirar(fila) || puedeEliminar(fila)) {
@@ -215,7 +237,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="5" class="estado-lista">
+                <td [attr.colspan]="esSecretariaOAdmin() ? 5 : 6" class="estado-lista">
                   No hay expedientes{{ hayFiltros() ? ' que coincidan con los filtros' : '' }}.
                 </td>
               </tr>

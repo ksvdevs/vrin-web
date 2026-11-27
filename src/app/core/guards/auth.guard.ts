@@ -31,3 +31,16 @@ export const guestGuard: CanActivateFn = () => {
     })
   );
 };
+
+export const adminGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  const puedeEntrar = () => auth.usuarioActual()?.rol_codigo === 'ADMINISTRADOR_GENERAL'
+    ? true
+    : router.createUrlTree(['/']);
+
+  if (auth.estaAutenticado) return puedeEntrar();
+
+  return auth.verificarSesion().pipe(map(() => puedeEntrar()));
+};

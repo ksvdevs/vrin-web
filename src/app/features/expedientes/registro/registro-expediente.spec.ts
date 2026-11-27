@@ -154,20 +154,21 @@ describe('Asociación del docente extraído de la carta', () => {
     expect(componente['archivoSeleccionado']()).toBe(reemplazo);
   });
 
-  it('al editar muestra la facultad y conserva la fecha de registro de la carta', () => {
+  it('al editar muestra la categoría y facultad del docente y conserva la fecha de registro de la carta', () => {
     obtener.mockReturnValue(of({
       carta_docente_numero: '017-2026', carta_docente_fecha: '2026-07-14',
       carta_docente_registro_numero: '1392-2026', carta_docente_registro_fecha: '2026-07-15',
       documentos_completos: true, archivos: [],
       docente: {
         id: 1, nombre_completo: 'M.Sc. Delmer Zea Gonzales', dni: '77100101',
-        grado: 'M.Sc.', tipo_contrato: 'NOMBRADO', email: null,
+        grado: 'M.Sc.', tipo_contrato: 'NOMBRADO', categoria: 'ORDINARIO_AUXILIAR', email: null,
         escuela: { id: 1, nombre: 'Medicina Veterinaria y Zootecnia' },
         facultad: { id: 4, nombre: 'Medicina Veterinaria' },
       },
     } as unknown as ExpedienteDetalle));
     const componente = abrir();
     componente['cargarParaEdicion'](7);
+    expect(componente['categoriaDocente']()).toBe('ordinario auxiliar');
     expect(componente['facultadDocente']()).toBe('Medicina Veterinaria');
     expect(componente['docenteSeleccionado']()?.escuela?.facultad?.id).toBe(4);
     expect(componente['formulario'].controls.carta_docente_registro_fecha.value).toEqual(new Date(2026, 6, 15));

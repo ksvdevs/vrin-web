@@ -1,0 +1,25 @@
+.formulario-opinion { display: flex; flex-direction: column; gap: 15px; color: #284866; font-size: 12px; }
+.subtitulo { margin: 0; color: #71849b; }
+.resumen { display: grid; gap: 3px; padding: 14px; border-radius: 9px; background: #f8fafc; }
+.resumen span { color: #71849b; font-size: 11px; }
+.resumen strong { margin-bottom: 7px; }
+.resumen .favorable { color: #16824b; }
+.resumen .desfavorable { color: #b42318; }
+.dos-columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.campo input { width: 100%; min-height: 40px; }
+.codigo { color: #526d87; }
+.datos-emision, .datos-registrados { border-top: 1px solid #e4eaf0; padding-top: 12px; }
+.datos-emision h3, .datos-registrados h3 { margin: 0 0 12px; color: #22559a; font-size: 12px; font-weight: 600; }
+.datos-registrados p { margin: -5px 0 12px; color: #71849b; font-size: 11px; }
+.datos-lectura { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; border-radius: 9px; background: #f8fafc; }
+.datos-lectura div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.datos-lectura .dato-amplio { grid-column: 1 / -1; }
+.datos-lectura span { color: #71849b; font-size: 11px; }
+.datos-lectura strong { overflow-wrap: anywhere; font-weight: 600; }
+.secundario, .primario { min-height: 38px; padding: 0 16px; border-radius: 7px; cursor: pointer; }
+.secundario { border: 1px solid #d8e5ee; background: white; color: #526d87; margin-right: 8px; }
+.primario { border: 1px solid #22559a; background: #22559a; color: white; }
+.primario:disabled { opacity: .55; cursor: default; }
+:host ::ng-deep .ancho, :host ::ng-deep .ancho .p-inputnumber-input, :host ::ng-deep .ancho .p-datepicker-input { width: 100%; }
+@media (max-width: 600px) { .dos-columnas, .datos-lectura { grid-template-columns: 1fr; } }

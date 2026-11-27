@@ -12,6 +12,7 @@ import { DatePicker } from 'primeng/datepicker';
 import { Dialog } from 'primeng/dialog';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
+import { MultiSelect } from 'primeng/multiselect';
 import { Select } from 'primeng/select';
 import { Toast } from 'primeng/toast';
 
@@ -59,6 +60,7 @@ const TAMANO_MAXIMO = 25 * 1024 * 1024; // 25 MB (replica ck_arch_tamano)
     DocenteFormulario,
     InputNumber,
     InputText,
+    MultiSelect,
     ReactiveFormsModule,
     Select,
     Toast,
@@ -135,7 +137,7 @@ export class RegistroExpediente implements OnInit, OnDestroy {
     carta_docente_fecha: [null as Date | null, Validators.required],
     docente: [null as SugerenciaDocente | null, [Validators.required, this.docenteValido]],
     revista: ['', [Validators.required, Validators.maxLength(255)]],
-    base_indexadora: [null as BaseIndexadora | null, Validators.required],
+    bases_indexadoras: [[] as BaseIndexadora[], Validators.required],
     cuartil: [null as Cuartil | null, Validators.required],
     titulo: ['', Validators.required],
     monto_solicitado: [null as number | null, [Validators.required, Validators.min(0.01)]],
@@ -224,7 +226,11 @@ export class RegistroExpediente implements OnInit, OnDestroy {
           carta_docente_fecha: fechaCarta,
           docente: sugerencia,
           revista: detalle.articulo?.revista,
-          base_indexadora: detalle.articulo?.base_indexadora as BaseIndexadora,
+          bases_indexadoras: (detalle.articulo?.bases_indexadoras?.length
+            ? detalle.articulo.bases_indexadoras
+            : [detalle.articulo?.base_indexadora]).filter(
+              (base): base is BaseIndexadora => BASES_INDEXADORAS.includes(base as BaseIndexadora),
+            ),
           cuartil: detalle.articulo?.cuartil as Cuartil,
           titulo: detalle.articulo?.titulo,
           monto_solicitado: detalle.articulo?.monto_solicitado,
@@ -435,8 +441,8 @@ export class RegistroExpediente implements OnInit, OnDestroy {
       carta_docente_fecha: fechaCarta ?? undefined,
       titulo: datos.titulo || undefined,
       revista: datos.revista || undefined,
-      base_indexadora: BASES_INDEXADORAS.includes(datos.base_indexadora as BaseIndexadora)
-        ? (datos.base_indexadora as BaseIndexadora)
+      bases_indexadoras: BASES_INDEXADORAS.includes(datos.base_indexadora as BaseIndexadora)
+        ? [datos.base_indexadora as BaseIndexadora]
         : undefined,
       cuartil: CUARTILES.includes(datos.cuartil as Cuartil)
         ? (datos.cuartil as Cuartil)
@@ -723,7 +729,7 @@ export class RegistroExpediente implements OnInit, OnDestroy {
       facultad_id: facultadId,
       titulo: (valores.titulo ?? '').trim(),
       revista: (valores.revista ?? '').trim(),
-      base_indexadora: valores.base_indexadora as BaseIndexadora,
+      bases_indexadoras: valores.bases_indexadoras ?? [],
       cuartil: valores.cuartil as Cuartil,
       monto_solicitado: valores.monto_solicitado ?? 0,
       doi: valores.doi?.trim() || null,

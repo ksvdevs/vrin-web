@@ -30,8 +30,10 @@
     li { display: flex; align-items: center; gap: .55rem; font-size: .7rem; }
     strong { margin-left: auto; color: #009c80; font-size: .55rem; }
     .no-cumple { color: #bc4444; }
+    .condicionado { color: #a86610; }
   }
   .requisito-icono { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 6px; background: #ddf5ed; color: #245693; i { font-size: .65rem; } }
+  .requisito-icono.condicionado { background: #fff0d8; color: #a86610; }
   .siguiente-solicitud { margin-top: .7rem; }
   .resumen-solicitud { padding: 1.4rem; gap: 1.2rem; min-height: 480px; overflow-wrap: anywhere; }
   .resumen-titulo { position: relative; padding-right: 40px; span { font-size: .55rem; text-transform: uppercase; letter-spacing: .08em; color: #879bb0; } h2 { font-weight: 400; font-size: .9rem; margin: .65rem 0 0; } p-button { position: absolute; top: 0; right: 0; } .p-button { padding: .5rem; border-color: #dbe5ef; } }

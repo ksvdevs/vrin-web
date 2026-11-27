@@ -10,9 +10,6 @@ import { Menu } from 'primeng/menu';
 import { Toast } from 'primeng/toast';
 
 import {
-  ESTADOS_EXPEDIENTE,
-  ESTADO_INFO,
-  type EstadoExpediente,
   type ExpedienteFila,
 } from '../../../core/models/expediente.model';
 import type { Plantilla } from '../../../core/models/plantilla.model';
@@ -76,11 +73,14 @@ export class ListaExpedientes implements OnInit {
   // HU-41 — selección vigente de plantillas (solo administrador).
   protected readonly plantillasCarta = signal<Plantilla[]>([]);
   protected readonly plantillasResolucion = signal<Plantilla[]>([]);
+  protected readonly plantillasOpinionTecnica = signal<Plantilla[]>([]);
   protected readonly actualizandoPlantillas = signal(false);
   protected readonly seleccionCartaId = signal<number | null>(null);
   protected readonly seleccionResolucionId = signal<number | null>(null);
+  protected readonly seleccionOpinionTecnicaId = signal<number | null>(null);
   protected readonly tipoCartaId = signal<number | null>(null);
   protected readonly tipoResolucionId = signal<number | null>(null);
+  protected readonly tipoOpinionTecnicaId = signal<number | null>(null);
 
   protected readonly esSecretariaOAdmin = computed(() =>
     ['SECRETARIA', 'ADMINISTRADOR_GENERAL'].includes(this.auth.usuarioActual()?.rol_codigo ?? ''),
@@ -90,14 +90,9 @@ export class ListaExpedientes implements OnInit {
     () => this.auth.usuarioActual()?.rol_codigo === 'ADMINISTRADOR_GENERAL',
   );
 
-  protected readonly opcionesEstado = ESTADOS_EXPEDIENTE.map((estado) => ({
-    label: ESTADO_INFO[estado].label,
-    value: estado,
-  }));
-
   protected readonly filtroForm = this.fb.group({
     busqueda: [''],
-    estado: [null as EstadoExpediente | null],
+    validacion: [null as 'PENDIENTE' | 'VALIDADO' | null],
     desde: [null as Date | null],
     hasta: [null as Date | null],
   });
@@ -125,8 +120,10 @@ export class ListaExpedientes implements OnInit {
     if (cache?.usuarioId === usuarioId) {
       this.plantillasCarta.set(cache.cartas);
       this.plantillasResolucion.set(cache.resoluciones);
+      this.plantillasOpinionTecnica.set(cache.opinionesTecnicas);
       this.seleccionCartaId.set(cache.cartaId);
       this.seleccionResolucionId.set(cache.resolucionId);
+      this.seleccionOpinionTecnicaId.set(cache.opinionTecnicaId);
     }
     this.actualizandoPlantillas.set(true);
     forkJoin({ tipos: this.plantillaService.listarTipos(), plantillas: this.listarPlantillasActivas(), selecciones: this.seleccionService.listarVigentes() })
@@ -134,15 +131,20 @@ export class ListaExpedientes implements OnInit {
         next: ({ tipos, plantillas, selecciones }) => {
           const cartas = plantillas.filter(p => p.tipo_documento?.codigo === 'CARTA' && p.sin_mapeo.length === 0);
           const resoluciones = plantillas.filter(p => p.tipo_documento?.codigo === 'RESOLUCION' && p.sin_mapeo.length === 0);
+          const opinionesTecnicas = plantillas.filter(p => p.tipo_documento?.codigo === 'OPINION_TECNICA' && p.sin_mapeo.length === 0);
           this.tipoCartaId.set(tipos.find(t => t.codigo === 'CARTA')?.id ?? null);
           this.tipoResolucionId.set(tipos.find(t => t.codigo === 'RESOLUCION')?.id ?? null);
+          this.tipoOpinionTecnicaId.set(tipos.find(t => t.codigo === 'OPINION_TECNICA')?.id ?? null);
           const cartaId = selecciones.find(s => s.tipo_documento?.codigo === 'CARTA')?.plantilla?.id ?? null;
           const resolucionId = selecciones.find(s => s.tipo_documento?.codigo === 'RESOLUCION')?.plantilla?.id ?? null;
+          const opinionTecnicaId = selecciones.find(s => s.tipo_documento?.codigo === 'OPINION_TECNICA')?.plantilla?.id ?? null;
           this.plantillasCarta.set(cartas);
           this.plantillasResolucion.set(resoluciones);
+          this.plantillasOpinionTecnica.set(opinionesTecnicas);
           this.seleccionCartaId.set(cartaId);
           this.seleccionResolucionId.set(resolucionId);
-          this.seleccionService.catalogo.set({ usuarioId, cartas, resoluciones, cartaId, resolucionId });
+          this.seleccionOpinionTecnicaId.set(opinionTecnicaId);
+          this.seleccionService.catalogo.set({ usuarioId, cartas, resoluciones, opinionesTecnicas, cartaId, resolucionId, opinionTecnicaId });
           this.actualizandoPlantillas.set(false);
         },
         error: () => {
@@ -162,13 +164,15 @@ export class ListaExpedientes implements OnInit {
   }
 
   protected alCambiarPlantilla(tipoDocumentoId: number | null, plantillaId: number | null): void {
-    if (tipoDocumentoId === null || plantillaId === null || this.actualizandoPlantillas()) {
+    if (tipoDocumentoId === null || plantillaId === null || this.actualizandoPlantillas() || !this.esAdmin()) {
       return;
     }
-    const esCarta = tipoDocumentoId === this.tipoCartaId();
-    const anterior = esCarta ? this.seleccionCartaId() : this.seleccionResolucionId();
-    if (esCarta) this.seleccionCartaId.set(plantillaId);
-    else this.seleccionResolucionId.set(plantillaId);
+    const seleccion = tipoDocumentoId === this.tipoCartaId() ? this.seleccionCartaId
+      : tipoDocumentoId === this.tipoResolucionId() ? this.seleccionResolucionId
+      : tipoDocumentoId === this.tipoOpinionTecnicaId() ? this.seleccionOpinionTecnicaId : null;
+    if (!seleccion) return;
+    const anterior = seleccion();
+    seleccion.set(plantillaId);
     this.actualizandoPlantillas.set(true);
     this.seleccionService
       .seleccionar({
@@ -178,9 +182,12 @@ export class ListaExpedientes implements OnInit {
       })
       .subscribe({
         next: () => {
-          if (esCarta) this.seleccionCartaId.set(plantillaId);
-          else this.seleccionResolucionId.set(plantillaId);
-          this.seleccionService.catalogo.update(cache => cache ? { ...cache, cartaId: this.seleccionCartaId(), resolucionId: this.seleccionResolucionId() } : null);
+          this.seleccionService.catalogo.update(cache => cache ? {
+            ...cache,
+            cartaId: this.seleccionCartaId(),
+            resolucionId: this.seleccionResolucionId(),
+            opinionTecnicaId: this.seleccionOpinionTecnicaId(),
+          } : null);
           this.actualizandoPlantillas.set(false);
           this.mensajes.add({
             severity: 'success',
@@ -189,8 +196,7 @@ export class ListaExpedientes implements OnInit {
           });
         },
         error: (error) => {
-          if (esCarta) this.seleccionCartaId.set(anterior);
-          else this.seleccionResolucionId.set(anterior);
+          seleccion.set(anterior);
           this.actualizandoPlantillas.set(false);
           this.mensajes.add({
             severity: 'error',
@@ -234,7 +240,7 @@ export class ListaExpedientes implements OnInit {
   }
 
   protected puedeModificar(fila: ExpedienteFila): boolean {
-    return this.esSecretariaOAdmin() && ['OBSERVADO', 'EN_REVISION_CALIDAD', 'VALIDADO_CALIDAD'].includes(fila.estado);
+    return this.esSecretariaOAdmin() && !fila.carta_opinion_generada && ['OBSERVADO', 'EN_REVISION_CALIDAD', 'VALIDADO_CALIDAD'].includes(fila.estado);
   }
 
   protected puedeRetirar(_fila: ExpedienteFila): boolean {
@@ -282,7 +288,7 @@ export class ListaExpedientes implements OnInit {
     const valores = this.filtroForm.getRawValue();
     this.filtrosAplicados = {
       busqueda: valores.busqueda?.trim() || undefined,
-      estado: valores.estado ?? undefined,
+      validacion: valores.validacion ?? undefined,
       desde: this.fechaIso(valores.desde),
       hasta: this.fechaIso(valores.hasta),
     };
@@ -292,7 +298,7 @@ export class ListaExpedientes implements OnInit {
 
   protected limpiarFiltros(): void {
     this.filtroForm.reset(
-      { busqueda: '', estado: null, desde: null, hasta: null },
+      { busqueda: '', validacion: null, desde: null, hasta: null },
       { emitEvent: false },
     );
     this.filtrosAplicados = {};
@@ -303,7 +309,7 @@ export class ListaExpedientes implements OnInit {
   protected hayFiltros(): boolean {
     return Boolean(
       this.filtrosAplicados.busqueda ||
-      this.filtrosAplicados.estado ||
+      this.filtrosAplicados.validacion ||
       this.filtrosAplicados.desde ||
       this.filtrosAplicados.hasta,
     );
@@ -393,6 +399,8 @@ export class ListaExpedientes implements OnInit {
   protected ejecutarAccion(fila: ExpedienteFila): void {
     if (fila.accion_principal.clave === 'validar') {
       this.abrirValidacion(fila);
+    } else if (fila.accion_principal.clave === 'generar_opinion') {
+      this.navegar(fila);
     } else if (fila.accion_principal.clave === 'generar_carta') {
       this.router.navigate(['/expedientes', fila.id], { queryParams: { paso: 1 } });
     } else {

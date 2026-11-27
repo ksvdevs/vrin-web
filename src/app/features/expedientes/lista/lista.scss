@@ -94,6 +94,9 @@
 .selector-resolucion {
   width: 176px;
 }
+.selector-opinion {
+  width: 205px;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -296,16 +299,30 @@ table {
   width: 9%;
 }
 .col-docente {
-  width: 17.6%;
+  width: 17%;
 }
 .col-articulo {
-  width: 19.7%;
+  width: 21%;
 }
 .col-progreso {
-  width: 27%;
+  width: 25%;
+}
+.col-validacion {
+  width: 11%;
 }
 .col-accion {
-  width: 26.7%;
+  width: 17%;
+}
+.sin-validacion {
+  .col-articulo {
+    width: 25%;
+  }
+  .col-progreso {
+    width: 28%;
+  }
+  .col-accion {
+    width: 21%;
+  }
 }
 th {
   height: 46px;
@@ -387,7 +404,21 @@ tbody tr:hover {
 .acciones-fila {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 8px;
+}
+.estado-validacion {
+  display: inline-block;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: #fff1dd;
+  color: #a55407;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+  &.validado {
+    background: #def7e9;
+    color: #087647;
+  }
 }
 .accion-principal {
   display: flex;
@@ -412,6 +443,11 @@ tbody tr:hover {
   &:hover {
     background: #dce8ff;
   }
+}
+.accion-principal.validar-requisitos {
+  background: #f59e0b;
+  color: #fff;
+  &:hover { background: #d97706; }
 }
 .mas-opciones {
   display: grid;
@@ -476,13 +512,17 @@ tbody tr:hover {
   color: #7e93a8;
   font-size: 13px;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1500px) {
   .barra {
     flex-wrap: wrap;
   }
   .acciones-cabecera {
     flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
   }
+}
+@media (max-width: 1100px) {
   .barra-filtros {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

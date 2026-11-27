@@ -97,6 +97,7 @@
 .badge-verificados, .badge-resultado { flex: 0 0 auto; padding: 5px 9px; border-radius: 12px; background: #eaf1ff; color: #22559a; font-size: 8px; font-weight: 700; text-transform: uppercase; }
 .badge-verificados.completo, .badge-resultado.cumple { background: #e5f7ed; color: #26976a; }
 .badge-resultado { background: #fff0f0; color: #cd5b5b; }
+.badge-resultado.revisar { background: #fff4e8; color: #a85222; }
 
 .requisito {
   display: grid;
@@ -112,6 +113,13 @@
 .requisito-texto strong { color: #526b82; font-size: 10px; font-weight: 600; }
 .requisito-texto small { color: #8a9cad; font-size: 9px; line-height: 1.4; }
 .error { color: #c43c3c; font-size: 10px; }
+.campo h2 { margin: 0 0 8px; color: #22559a; font-size: 12px; }
+.campo input:not([type='radio']) { width: 100%; min-height: 42px; padding: 9px 12px; border: 1px solid #d9e5ed; border-radius: 8px; font: inherit; font-size: 11px; }
+.requisito-opciones { display: flex; flex-direction: column; align-items: stretch; gap: 9px; }
+.requisito-opciones legend { padding: 0 3px; color: #526b82; font-size: 11px; font-weight: 600; }
+.requisito-opciones small { color: #8a9cad; font-size: 9px; }
+.requisito-opciones label { display: flex; align-items: center; gap: 8px; color: #284866; font-size: 11px; cursor: pointer; }
+.requisito-opciones input { accent-color: #22559a; }
 
 .resultado-previa {
   display: flex;
