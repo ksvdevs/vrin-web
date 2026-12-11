@@ -53,8 +53,6 @@ import { Dialog } from 'primeng/dialog';
   styleUrl: './expediente.scss',
 })
 export class VistaExpediente implements OnInit, OnDestroy {
-  private readonly carpetaCartasDriveUrl = 'https://drive.google.com/drive/folders/1Ps3pNZnwYAqUUlNGcWrVjuvnPxvXoRO8';
-  private readonly carpetaResolucionesDriveUrl = 'https://drive.google.com/drive/folders/1hw-xlYrDmCvKFTL6tDC9aYCeikzBeA--';
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -77,9 +75,6 @@ export class VistaExpediente implements OnInit, OnDestroy {
   protected readonly urlCarta = signal<SafeResourceUrl | null>(null);
   protected readonly cargandoCartaDocente = signal(false);
   protected readonly urlDocGenerado = signal<SafeResourceUrl | null>(null);
-  protected readonly driveConectado = signal<boolean | null>(null);
-  protected readonly sincronizandoDriveId = signal<number | null>(null);
-  protected readonly puedeConectarDrive = computed(() => this.auth.usuarioActual()?.rol_codigo === 'ADMINISTRADOR_GENERAL');
   protected readonly esperaVistaCartaAgotada = signal(false);
   protected readonly urlDocResolucion = signal<SafeResourceUrl | null>(null);
   protected readonly drawerValidacion = signal(false);
@@ -180,8 +175,10 @@ export class VistaExpediente implements OnInit, OnDestroy {
   protected pasoDisponible(index: number): boolean {
     const detalle = this.detalle();
     if (!detalle) return false;
-    const opinionFavorableEmitida = ['FAVORABLE', 'FAVORABLE_CONDICIONADA'].includes(detalle.carta_opinion_tecnica?.tipo ?? '');
-    return [true, this.paso0Ok() && opinionFavorableEmitida, this.paso1Ok(), this.paso2Ok()][index] ?? false;
+    // VALIDADO_CALIDAD significa que Calidad ya aprobó los requisitos, incluida
+    // la aceptación en revisión (que se muestra como «Cumple con condición»).
+    // La opinión/carta técnica se registra aparte y no debe bloquear la pestaña.
+    return [true, this.paso0Ok(), this.paso1Ok(), this.paso2Ok()][index] ?? false;
   }
 
   protected etiquetaPaso(index: number): string {
@@ -393,15 +390,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
       return;
     }
     this.expedienteId = id;
-    if (this.auth.usuarioActual()?.rol_codigo !== 'CALIDAD') this.consultarEstadoDrive();
     this.cargar(id);
-  }
-
-  protected consultarEstadoDrive(): void {
-    this.documentoService.estadoDrive().subscribe({
-      next: ({ connected }) => this.driveConectado.set(connected),
-      error: () => this.driveConectado.set(null),
-    });
   }
 
   private cargar(id: number, silencioso = false, desdePolling = false): void {
@@ -1061,7 +1050,6 @@ export class VistaExpediente implements OnInit, OnDestroy {
         enlace.click();
         enlace.remove();
         URL.revokeObjectURL(url);
-        if (!esOpinionCalidad) this.sincronizarDocumentoDrive(detalle.id, doc);
       },
       error: () => {
         this.mensajes.add({
@@ -1071,49 +1059,6 @@ export class VistaExpediente implements OnInit, OnDestroy {
         });
       },
     });
-  }
-
-  private sincronizarDocumentoDrive(expedienteId: number, doc: DocumentoGeneradoDetalle): void {
-    if (doc.tipo === 'OPINION_TECNICA' || this.auth.usuarioActual()?.rol_codigo === 'CALIDAD' || this.sincronizandoDriveId() === doc.id) return;
-    const esResolucion = doc.tipo === 'RESOLUCION';
-    const tipo = esResolucion ? 'Resolución' : 'Carta';
-    this.sincronizandoDriveId.set(doc.id);
-    this.documentoService.subirADrive(expedienteId, doc.id).subscribe({
-      next: ({ id }) => {
-        this.sincronizandoDriveId.set(null);
-        this.driveConectado.set(true);
-        this.detalle.update((actual) => actual ? {
-          ...actual,
-          documentos_generados: actual.documentos_generados.map((version) =>
-            version.id === doc.id ? { ...version, drive_file_id: id } : version),
-        } : actual);
-        this.mensajes.add({ severity: 'success', summary: `${tipo} guardada en Drive`,
-          detail: `${doc.nombre_archivo || `La ${tipo.toLowerCase()}`} está en la carpeta de Google Drive.` });
-      },
-      error: (error) => {
-        this.sincronizandoDriveId.set(null);
-        if (error?.status === 503) this.driveConectado.set(false);
-        this.mensajes.add({ severity: 'warn', summary: `${tipo} descargada; Drive pendiente`,
-          detail: error?.error?.message ?? `No se pudo guardar la ${tipo.toLowerCase()} en Google Drive.` });
-      },
-    });
-  }
-
-  protected conectarDrive(): void {
-    if (!this.puedeConectarDrive()) return;
-    this.documentoService.autorizarDrive().subscribe({
-      next: ({ authorization_url }) => window.location.assign(authorization_url),
-      error: (error) => this.mensajes.add({ severity: 'error', summary: 'No se pudo conectar Drive',
-        detail: error?.error?.message ?? 'Revisa la configuración de Google en Laravel.' }),
-    });
-  }
-
-  protected abrirCarpetaCartasDrive(): void {
-    window.open(this.carpetaCartasDriveUrl, '_blank', 'noopener,noreferrer');
-  }
-
-  protected abrirCarpetaResolucionesDrive(): void {
-    window.open(this.carpetaResolucionesDriveUrl, '_blank', 'noopener,noreferrer');
   }
 
   protected numeroCartaFormateado(numero: number | string, anio: number | string): string {
@@ -1392,7 +1337,6 @@ export class VistaExpediente implements OnInit, OnDestroy {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        if (formato === 'docx') this.sincronizarDocumentoDrive(detalle.id, doc);
       },
       error: () => {
         this.mensajes.add({

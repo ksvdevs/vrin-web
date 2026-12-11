@@ -134,27 +134,18 @@
               @if (docCartaGenerada()) { <span class="estado-registro" [class.completo]="!editandoCarta()">{{ editandoCarta() ? 'Editando' : 'Generada' }}</span> }
             </div>
             @if (docCartaGenerada(); as doc) {
-              @if (driveConectado() === false && puedeConectarDrive()) {
-                <div class="aviso-carta aviso-version">
-                  <i class="pi pi-cloud"></i>
-                  <div><strong>Conectar Google Drive</strong><p>Autoriza la cuenta institucional una vez para guardar las cartas en la carpeta al descargarlas.</p></div>
-                  <p-button label="Conectar Drive" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="conectarDrive()" />
-                  <p-button label="Comprobar conexión" severity="secondary" [text]="true" (onClick)="consultarEstadoDrive()" />
-                </div>
-              }
               <div class="documentos-cabecera"><div><strong>Documentos generados</strong><small>{{ versionesCarta().length }} {{ versionesCarta().length === 1 ? 'documento asociado' : 'versiones asociadas' }} al expediente</small></div><span class="vigente">VIGENTE</span></div>
               <div class="archivo-solicitud documento-generado">
-                <span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ doc.nombre_archivo || 'CARTA_VRIN_v' + doc.version + '.docx' }}</strong><small>Versión {{ doc.version }} · Generada el {{ doc.generado_at }} · {{ doc.drive_file_id ? 'Guardada en Drive' : 'Pendiente de Drive' }}</small></div>
+                <span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ doc.nombre_archivo || 'CARTA_VRIN_v' + doc.version + '.docx' }}</strong><small>Versión {{ doc.version }} · Generada el {{ doc.generado_at }}</small></div>
                 <div class="documento-acciones">
                   <p-button label="Ver carta" icon="pi pi-eye" severity="secondary" [outlined]="true" (onClick)="verVersionCarta(doc)" />
-                  <p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar carta en Word y guardar en Google Drive" [loading]="sincronizandoDriveId() === doc.id" (onClick)="descargarDocGenerado(doc)" />
-                  <p-button icon="pi pi-external-link" severity="secondary" [outlined]="true" ariaLabel="Abrir carpeta de cartas en Google Drive" (onClick)="abrirCarpetaCartasDrive()" />
+                  <p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar carta en Word" (onClick)="descargarDocGenerado(doc)" />
                 </div>
               </div>
               @if (versionesCarta().length > 1) {
                 <details class="historial-cartas"><summary>Ver historial de versiones</summary>
                   @for (version of versionesCarta(); track version.id) {
-                    @if (!version.es_vigente) { <div class="archivo-solicitud"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ version.nombre_archivo || 'CARTA_VRIN_v' + version.version + '.docx' }}</strong><small>{{ version.generado_at }} · {{ version.drive_file_id ? 'Guardada en Drive' : 'Pendiente de Drive' }}</small></div><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver versión anterior en PDF" (onClick)="verVersionCarta(version)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" [attr.aria-label]="'Descargar versión ' + version.version + ' en Word y guardar en Google Drive'" [loading]="sincronizandoDriveId() === version.id" (onClick)="descargarDocGenerado(version)" /><p-button icon="pi pi-external-link" severity="secondary" [outlined]="true" ariaLabel="Abrir carpeta de cartas en Google Drive" (onClick)="abrirCarpetaCartasDrive()" /></div> }
+                    @if (!version.es_vigente) { <div class="archivo-solicitud"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ version.nombre_archivo || 'CARTA_VRIN_v' + version.version + '.docx' }}</strong><small>{{ version.generado_at }}</small></div><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver versión anterior en PDF" (onClick)="verVersionCarta(version)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" [attr.aria-label]="'Descargar versión ' + version.version + ' en Word'" (onClick)="descargarDocGenerado(version)" /></div> }
                   }
                 </details>
               }
@@ -217,7 +208,7 @@
                 <div class="fila"><div class="campo"><label>Carta de Calidad</label><div class="valor-carta">{{ cv.carta_calidad || '—' }}</div></div><div class="campo"><label>Registro de Calidad</label><div class="valor-carta">{{ cv.registro_mp_calidad || '—' }}</div></div></div>
                 <div class="fila"><div class="campo"><label>Registro de carta docente</label><div class="valor-carta">{{ e.carta_docente_registro_numero || e.registro_mp_numero || '—' }}</div></div><div class="campo"><label>Fecha de registro de carta docente</label><div class="valor-carta">{{ formatoFecha(e.carta_docente_registro_fecha) }}</div></div></div>
               </div>
-            } @else { <p class="pendiente">La generación de la carta requiere una opinión favorable emitida por Calidad y permisos de Secretaría o Administración.</p> }
+            } @else { <p class="pendiente">La generación de la carta requiere que Calidad haya validado el expediente y que tengas permisos de Secretaría o Administración.</p> }
           </section>
           <div class="acciones-carta-opp">
             @if (puedeGenerarCarta() || editandoCarta()) {
@@ -382,17 +373,9 @@
             <p class="pendiente">{{ e.estado === 'EN_ESPERA_OPP' ? 'Pendiente de registro por Secretaría.' : 'Genera primero la carta VRIN / OPP en el paso 2.' }}</p>
           }
             @if (docResolucionGenerada(); as doc) {
-              @if (driveConectado() === false && puedeConectarDrive()) {
-                <div class="aviso-carta aviso-version">
-                  <i class="pi pi-cloud"></i>
-                  <div><strong>Conectar Google Drive</strong><p>Autoriza la cuenta institucional para guardar las resoluciones al descargarlas.</p></div>
-                  <p-button label="Conectar Drive" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="conectarDrive()" />
-                  <p-button label="Comprobar conexión" severity="secondary" [text]="true" (onClick)="consultarEstadoDrive()" />
-                </div>
-              }
               <div class="documentos-cabecera"><div><strong>Resoluciones generadas</strong><small>{{ versionesResolucion().length }} {{ versionesResolucion().length === 1 ? 'versión asociada' : 'versiones asociadas' }} al expediente</small></div><span class="vigente">VIGENTE</span></div>
-              <div class="archivo-solicitud documento-generado"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ doc.nombre_archivo || 'Resolución · Versión ' + doc.version + '.docx' }}</strong><small>Generada el {{ doc.generado_at }} · {{ doc.drive_file_id ? 'Guardada en Drive' : 'Pendiente de Drive' }}</small></div><div class="documento-acciones"><p-button label="Ver resolución" icon="pi pi-eye" severity="secondary" [outlined]="true" (onClick)="verResolucionGenerada(doc)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución en Word (.docx)" [loading]="sincronizandoDriveId() === doc.id" (onClick)="descargarDocResolucion('docx', doc)" /><p-button icon="pi pi-external-link" severity="secondary" [outlined]="true" ariaLabel="Abrir carpeta de resoluciones en Google Drive" (onClick)="abrirCarpetaResolucionesDrive()" /></div></div>
-              @if (versionesResolucion().length > 1) { <details class="historial-cartas"><summary>Ver historial de versiones</summary>@for (version of versionesResolucion(); track version.id) { @if (!version.es_vigente) { <div class="archivo-solicitud"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ version.nombre_archivo || 'Resolución · Versión ' + version.version + '.docx' }}</strong><small>{{ version.generado_at }} · {{ version.drive_file_id ? 'Guardada en Drive' : 'Pendiente de Drive' }}</small></div><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver resolución anterior" (onClick)="verResolucionGenerada(version)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución anterior en Word (.docx)" [loading]="sincronizandoDriveId() === version.id" (onClick)="descargarDocResolucion('docx', version)" /><p-button icon="pi pi-external-link" severity="secondary" [outlined]="true" ariaLabel="Abrir carpeta de resoluciones en Google Drive" (onClick)="abrirCarpetaResolucionesDrive()" /></div> } } </details> }
+              <div class="archivo-solicitud documento-generado"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ doc.nombre_archivo || 'Resolución · Versión ' + doc.version + '.docx' }}</strong><small>Generada el {{ doc.generado_at }}</small></div><div class="documento-acciones"><p-button label="Ver resolución" icon="pi pi-eye" severity="secondary" [outlined]="true" (onClick)="verResolucionGenerada(doc)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución en Word (.docx)" (onClick)="descargarDocResolucion('docx', doc)" /></div></div>
+              @if (versionesResolucion().length > 1) { <details class="historial-cartas"><summary>Ver historial de versiones</summary>@for (version of versionesResolucion(); track version.id) { @if (!version.es_vigente) { <div class="archivo-solicitud"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ version.nombre_archivo || 'Resolución · Versión ' + version.version + '.docx' }}</strong><small>{{ version.generado_at }}</small></div><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver resolución anterior" (onClick)="verResolucionGenerada(version)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución anterior en Word (.docx)" (onClick)="descargarDocResolucion('docx', version)" /></div> } } </details> }
               <div class="aviso-carta"><i class="pi pi-check"></i><div><strong>La resolución ya fue generada</strong><p>El documento vigente y las versiones anteriores están disponibles en este expediente.</p></div></div>
               @if (editandoOpp()) { <div class="aviso-carta aviso-version"><i class="pi pi-clock"></i><div><strong>Se creará una nueva versión</strong><p>La resolución vigente se conservará en el historial.</p></div></div> }
             }
@@ -571,8 +554,7 @@
           @if (version.tipo === 'OPINION_TECNICA') {
             <p-button label="Descargar Word" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="descargarDocGenerado(version)" />
           } @else {
-            <p-button label="Descargar Word y guardar en Drive" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="sincronizandoDriveId() === version.id" (onClick)="descargarDocGenerado(version)" />
-            <p-button label="Abrir carpeta en Drive" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="abrirCarpetaCartasDrive()" />
+            <p-button label="Descargar Word" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="descargarDocGenerado(version)" />
           }
         } <p-button label="Cerrar" severity="secondary" [outlined]="true" (onClick)="vistaCartaVrinVisible.set(false)" /> }</div>
       </div>
@@ -602,7 +584,7 @@
       </div>
     </div>
     <ng-template #footer><div class="vista-footer"><small>La resolución se emitirá usando la plantilla vigente de Resolución.</small><div>
-      @if (vistaResolucionGenerada()) { <p-button label="Descargar Word y guardar en Drive" icon="pi pi-download" severity="secondary" [outlined]="true" [loading]="sincronizandoDriveId() === documentoResolucionVista()?.id" (onClick)="descargarDocResolucion('docx')" /><p-button label="Abrir carpeta en Drive" icon="pi pi-external-link" severity="secondary" [outlined]="true" (onClick)="abrirCarpetaResolucionesDrive()" /><p-button label="Cerrar" severity="secondary" [outlined]="true" (onClick)="vistaResolucionVisible.set(false)" /> }
+      @if (vistaResolucionGenerada()) { <p-button label="Descargar Word" icon="pi pi-download" severity="secondary" [outlined]="true" (onClick)="descargarDocResolucion('docx')" /><p-button label="Cerrar" severity="secondary" [outlined]="true" (onClick)="vistaResolucionVisible.set(false)" /> }
       @else { <p-button label="Volver a revisar" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="vistaResolucionVisible.set(false)" />@if (urlVistaResolucion() && !cargandoVistaResolucion()) { <p-button [label]="docResolucionGenerada() ? 'Generar y guardar nueva versión' : 'Generar y guardar resolución'" icon="pi pi-book" [loading]="guardandoResolucion()" [disabled]="guardandoResolucion()" (onClick)="generarResolucion()" /> } }
     </div></div></ng-template>
   </p-dialog>
