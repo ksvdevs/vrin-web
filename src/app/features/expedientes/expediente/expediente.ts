@@ -203,6 +203,15 @@ export class VistaExpediente implements OnInit, OnDestroy {
   protected cambiarPaso(index: number): void {
     if (Number.isInteger(index) && this.pasoDisponible(index)) {
       this.indiceActivoVisible.set(index);
+      if (index === 2) {
+        const detalle = this.detalle();
+        const cartaActual = this.resolucionForm.controls.carta_especialista_investigacion.value?.trim();
+        if (detalle && !cartaActual) {
+          this.resolucionForm.controls.carta_especialista_investigacion.setValue(
+            this.formatearCartaEspecialista(this.obtenerCartaEspecialista(detalle)),
+          );
+        }
+      }
     }
   }
 
@@ -507,16 +516,15 @@ export class VistaExpediente implements OnInit, OnDestroy {
   private restablecerDatosResolucion(detalle: ExpedienteDetalle): void {
     const borrador = detalle.resolucion_borrador;
     const emitida = detalle.resolucion;
-    const cartaEspecialista = detalle.carta_vrin?.carta_calidad
-      ?? (detalle.carta_opinion_tecnica ? `CARTA N° ${detalle.carta_opinion_tecnica.codigo}` : '');
+    const cartaGuardada = emitida?.carta_especialista_investigacion?.trim()
+      || borrador?.carta_especialista_investigacion?.trim();
     this.resolucionForm.patchValue({
       numero: emitida?.numero != null ? Number(emitida.numero) : borrador?.numero ?? null,
       anio: emitida?.anio ?? borrador?.anio ?? new Date().getFullYear(),
       fecha_emision: emitida?.fecha_emision ? new Date(`${emitida.fecha_emision}T00:00:00`)
         : borrador?.fecha_emision ? new Date(`${borrador.fecha_emision}T00:00:00`) : new Date(),
-      carta_especialista_investigacion: emitida?.carta_especialista_investigacion
-        ?? borrador?.carta_especialista_investigacion
-        ?? this.formatearCartaEspecialista(cartaEspecialista),
+      carta_especialista_investigacion: cartaGuardada
+        || this.formatearCartaEspecialista(this.obtenerCartaEspecialista(detalle)),
       fecha_carta_especialista_investigacion: emitida?.fecha_carta_especialista_investigacion
         ? new Date(`${emitida.fecha_carta_especialista_investigacion}T00:00:00`)
         : borrador?.fecha_carta_especialista_investigacion
@@ -524,9 +532,15 @@ export class VistaExpediente implements OnInit, OnDestroy {
     });
   }
 
+  private obtenerCartaEspecialista(detalle: ExpedienteDetalle): string | null {
+    return detalle.carta_vrin?.carta_calidad
+      ?? (detalle.carta_opinion_tecnica ? `N° ${detalle.carta_opinion_tecnica.codigo}` : null);
+  }
+
   private formatearCartaEspecialista(valor: string | null): string {
-    const numero = (valor ?? '').trim().replace(/^(?:CARTA\s*)?N[°º.]?\s*/iu, '').trim();
-    return numero ? `CARTA N° ${numero}` : '';
+    const sinRotulo = (valor ?? '').trim().replace(/^CARTA\s*/iu, '');
+    if (!sinRotulo) return '';
+    return /^N[°º.]/iu.test(sinRotulo) ? sinRotulo : `N° ${sinRotulo}`;
   }
 
   // Polling D-14: tras generar la carta, el PDF tarda unos segundos; se

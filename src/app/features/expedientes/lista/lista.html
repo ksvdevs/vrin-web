@@ -38,7 +38,7 @@
           >
             <option [ngValue]="null" disabled>{{ actualizandoPlantillas() ? 'Cargando plantilla…' : 'Plantilla Carta' }}</option>
             @for (plantilla of plantillasCarta(); track plantilla.id) {
-              <option [ngValue]="plantilla.id">{{ plantilla.codigo }} · v{{ plantilla.version }}</option>
+              <option [ngValue]="plantilla.id">Carta/OPP · {{ plantilla.codigo }} · v{{ plantilla.version }}</option>
             }
           </select>
           <i class="pi pi-chevron-down" aria-hidden="true"></i>
@@ -52,7 +52,7 @@
           >
             <option [ngValue]="null" disabled>{{ actualizandoPlantillas() ? 'Cargando plantilla…' : 'Plantilla Resolución' }}</option>
             @for (plantilla of plantillasResolucion(); track plantilla.id) {
-              <option [ngValue]="plantilla.id">{{ plantilla.codigo }} · v{{ plantilla.version }}</option>
+              <option [ngValue]="plantilla.id">Resolución · {{ plantilla.codigo }} · v{{ plantilla.version }}</option>
             }
           </select>
           <i class="pi pi-chevron-down" aria-hidden="true"></i>
