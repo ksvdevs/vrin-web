@@ -3,8 +3,38 @@
   min-width: 0;
   .contenido, .columna-izquierda, .carta-opp, .resumen-solicitud { min-width: 0; }
   .cabecera-acciones { display: none; }
-  .carta-opp { gap: 1.25rem; }
-  .formulario { margin-top: .2rem; gap: 1rem; }
+  .carta-opp { gap: 1.25rem; padding: 2rem; border-radius: 18px; }
+  .carta-opp .registro-cabecera { gap: 1rem; padding-bottom: 1.75rem; }
+  .carta-opp .registro-icono { width: 52px; height: 52px; border-radius: 14px; font-size: 1.1rem; }
+  .carta-opp .registro-cabecera h2 { font-size: 1.2rem; color: #183653; }
+  .carta-opp .registro-cabecera p { font-size: .85rem; }
+  #form-carta-opp { margin-top: 0; gap: 1.25rem; }
+  .referencia-docente { overflow: hidden; border-radius: 15px; background: #e7effa; }
+  #form-carta-opp, .referencia-docente { font-family: inherit; }
+  #form-carta-opp input, #form-carta-opp textarea, #form-carta-opp .p-datepicker-input { font-family: inherit; }
+  .referencia-docente h3 { margin: 0; padding: 1.15rem 1.3rem; border-bottom: 1px solid #d8e3f1; color: #252a32; font-size: .75rem; font-weight: 600; }
+  .referencia-docente-grid { display: grid; grid-template-columns: 1.3fr 1.25fr 1fr 1.7fr; }
+  .referencia-docente-dato { display: flex; flex-direction: column; justify-content: center; gap: .5rem; min-width: 0; min-height: 108px; padding: 1.15rem 1.3rem; border-right: 1px solid #d8e3f1; }
+  .referencia-docente-dato:last-child { border-right: 0; }
+  .referencia-docente-dato > span { color: #38536c; font-size: .65rem; font-weight: 500; letter-spacing: .035em; text-transform: uppercase; }
+  .referencia-docente-dato > strong { display: flex; align-items: center; gap: .5rem; color: #20242b; font-size: .75rem; font-weight: 600; overflow-wrap: anywhere; }
+  .referencia-docente-dato > strong .pi { flex: 0 0 auto; }
+  .referencia-docente-dato input, .referencia-docente-dato .p-datepicker { width: 100%; min-width: 0; }
+  #form-carta-opp .fila-carta-principal { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  #form-carta-opp .fila-especialista { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  #form-carta-opp .campo { gap: .55rem; }
+  #form-carta-opp .campo label { font-size: .78rem; font-weight: 600; color: #526b82; }
+  #form-carta-opp .campo input, #form-carta-opp .campo textarea, #form-carta-opp .campo .p-datepicker-input { min-height: 48px; border: 1px solid #d4e2ea; border-radius: 10px; padding: .65rem 1rem; font-size: .86rem; color: #20242b; background: #fff; }
+  #form-carta-opp .fila > .campo > input { height: 48px; box-sizing: border-box; }
+  #form-carta-opp .campo .p-datepicker.sgr-datepicker { height: 48px; min-height: 48px; border-color: #d4e2ea; }
+  #form-carta-opp .campo .p-datepicker.sgr-datepicker .p-datepicker-input { height: 100%; min-height: 0; border: 0; border-radius: 0; padding: 0 1rem; }
+  #form-carta-opp .campo textarea.asunto-carta { min-height: 67px; }
+  .carta-lectura { gap: 1.25rem; }
+  .carta-lectura .fila-carta-principal, .carta-lectura .fila-especialista { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .carta-lectura .campo { gap: .55rem; }
+  .carta-lectura .campo label { font-size: .78rem; font-weight: 600; color: #526b82; }
+  .carta-lectura .valor-carta { display: flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: .65rem 1rem; border: 1px solid #d4e2ea; border-radius: 10px; background: #fff; color: #20242b; font-size: .86rem; }
+  .carta-lectura .valor-asunto-carta { align-items: flex-start; min-height: 67px; }
   .documento-generado ~ .formulario, .aviso-carta ~ .formulario { margin-top: 1.25rem; }
   .campo { label { font-size: .7rem; color: #58738f; font-weight: 500; } input, textarea, .p-datepicker-input { font-size: .75rem; border-color: #dbe5ef; border-radius: 8px; padding: .85rem; color: #38536c; background: white; } textarea { min-height: 44px; } }
   .valor-carta { border: 1px solid #dbe5ef; border-radius: 8px; padding: .85rem; font-size: .75rem; min-height: 44px; color: #58738f; overflow-wrap: anywhere; }
@@ -60,12 +90,18 @@
 }
 @media (max-width: 700px) {
   .paso-carta-vrin {
+    .carta-opp { padding: 1.25rem; }
+    #form-carta-opp .fila-carta-principal, #form-carta-opp .fila-especialista { grid-template-columns: minmax(0, 1fr); }
+    .carta-lectura .fila-carta-principal, .carta-lectura .fila-especialista { grid-template-columns: minmax(0, 1fr); }
     .registro-cabecera { flex-wrap: wrap; }
     .documento-generado .archivo-info { flex-basis: calc(100% - 60px); }
     .documento-acciones { justify-content: flex-start; }
     .documentos-cabecera { gap: .75rem; > div { min-width: 0; } }
     .historial-cartas .archivo-info { flex-basis: calc(100% - 60px); }
     .resumen-solicitud { padding: 1rem; }
+    .referencia-docente-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .referencia-docente-dato:nth-child(2) { border-right: 0; }
+    .referencia-docente-dato:nth-child(-n+2) { border-bottom: 1px solid #dbe2ec; }
   }
   .acciones-carta-opp, .vista-footer { flex-wrap: wrap; }
   .vista-carta-opp { max-height: 96dvh; .p-dialog-content { overflow-y: auto; min-height: 0; } }
@@ -73,6 +109,11 @@
   .vista-datos { padding: 1rem; border-right: 0; border-bottom: 1px solid #dfe7ef; h3 { margin: .4rem 0; } .vista-dato { padding: .55rem 0; } }
   .vista-papel { padding: .75rem; }
   .carta-borrador { padding: 1.5rem; min-height: 650px; }
+}
+@media (max-width: 420px) {
+  .paso-carta-vrin .referencia-docente-grid { grid-template-columns: minmax(0, 1fr); }
+  .paso-carta-vrin .referencia-docente-dato { border-right: 0; border-bottom: 1px solid #dbe2ec; }
+  .paso-carta-vrin .referencia-docente-dato:last-child { border-bottom: 0; }
 }
 @media (max-width: 480px) {
   .paso-carta-vrin {

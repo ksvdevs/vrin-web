@@ -205,11 +205,12 @@ export class VistaExpediente implements OnInit, OnDestroy {
       this.indiceActivoVisible.set(index);
       if (index === 2) {
         const detalle = this.detalle();
-        const cartaActual = this.resolucionForm.controls.carta_especialista_investigacion.value?.trim();
-        if (detalle && !cartaActual) {
-          this.resolucionForm.controls.carta_especialista_investigacion.setValue(
-            this.formatearCartaEspecialista(this.obtenerCartaEspecialista(detalle)),
-          );
+        if (detalle?.carta_vrin && !detalle.resolucion) {
+          this.resolucionForm.patchValue({
+            carta_especialista_investigacion: this.formatearCartaEspecialista(detalle.carta_vrin.carta_calidad ?? ''),
+            fecha_carta_especialista_investigacion: detalle.carta_vrin.fecha_carta_especialista_investigacion
+              ? new Date(`${detalle.carta_vrin.fecha_carta_especialista_investigacion}T00:00:00`) : null,
+          });
         }
       }
     }
@@ -333,6 +334,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
     fecha: [new Date() as Date | null, Validators.required],
     asunto: ['', [Validators.required, Validators.maxLength(255)]],
     carta_calidad: ['', [Validators.required, Validators.maxLength(160)]],
+    fecha_carta_especialista_investigacion: [null as Date | null, Validators.required],
     registro_mp_calidad: ['', [Validators.required, Validators.maxLength(80)]],
     carta_docente_registro_numero: ['', [Validators.required, Validators.maxLength(80)]],
     carta_docente_registro_fecha: [null as Date | null, Validators.required],
@@ -507,6 +509,8 @@ export class VistaExpediente implements OnInit, OnDestroy {
       asunto: detalle.carta_vrin?.asunto ?? `Solicito financiamiento para publicación en revista indexada para el docente ${detalle.docente?.nombre_completo ?? ''}`.trim(),
       carta_calidad: detalle.carta_vrin?.carta_calidad ?? (detalle.carta_opinion_tecnica ? `CARTA N° ${detalle.carta_opinion_tecnica.codigo}` : ''),
       registro_mp_calidad: detalle.carta_vrin?.registro_mp_calidad ?? '',
+      fecha_carta_especialista_investigacion: detalle.carta_vrin?.fecha_carta_especialista_investigacion
+        ? new Date(`${detalle.carta_vrin.fecha_carta_especialista_investigacion}T00:00:00`) : null,
       carta_docente_registro_numero: detalle.carta_docente_registro_numero ?? detalle.registro_mp_numero ?? '',
       carta_docente_registro_fecha: detalle.carta_docente_registro_fecha
         ? new Date(`${detalle.carta_docente_registro_fecha}T00:00:00`) : null,
@@ -523,12 +527,16 @@ export class VistaExpediente implements OnInit, OnDestroy {
       anio: emitida?.anio ?? borrador?.anio ?? new Date().getFullYear(),
       fecha_emision: emitida?.fecha_emision ? new Date(`${emitida.fecha_emision}T00:00:00`)
         : borrador?.fecha_emision ? new Date(`${borrador.fecha_emision}T00:00:00`) : new Date(),
-      carta_especialista_investigacion: cartaGuardada
-        || this.formatearCartaEspecialista(this.obtenerCartaEspecialista(detalle)),
+      carta_especialista_investigacion: emitida?.carta_especialista_investigacion?.trim()
+        || (detalle.carta_vrin?.carta_calidad?.trim()
+          ? this.formatearCartaEspecialista(detalle.carta_vrin.carta_calidad)
+          : cartaGuardada || this.formatearCartaEspecialista(this.obtenerCartaEspecialista(detalle))),
       fecha_carta_especialista_investigacion: emitida?.fecha_carta_especialista_investigacion
         ? new Date(`${emitida.fecha_carta_especialista_investigacion}T00:00:00`)
-        : borrador?.fecha_carta_especialista_investigacion
-          ? new Date(`${borrador.fecha_carta_especialista_investigacion}T00:00:00`) : null,
+        : detalle.carta_vrin?.fecha_carta_especialista_investigacion
+          ? new Date(`${detalle.carta_vrin.fecha_carta_especialista_investigacion}T00:00:00`)
+          : borrador?.fecha_carta_especialista_investigacion
+            ? new Date(`${borrador.fecha_carta_especialista_investigacion}T00:00:00`) : null,
     });
   }
 
@@ -648,6 +656,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
       carta_docente_registro_fecha: this.iso(valores.carta_docente_registro_fecha),
       asunto: valores.asunto?.trim(),
       carta_calidad: valores.carta_calidad?.trim(),
+      fecha_carta_especialista_investigacion: this.iso(valores.fecha_carta_especialista_investigacion),
       registro_mp_calidad: valores.registro_mp_calidad?.trim(),
     };
     this.cartaVrinService.preview(detalle.id, payload).subscribe({
@@ -714,6 +723,7 @@ export class VistaExpediente implements OnInit, OnDestroy {
         carta_docente_registro_fecha: this.iso(valores.carta_docente_registro_fecha) ?? null,
         asunto: valores.asunto?.trim() || null,
         carta_calidad: valores.carta_calidad?.trim() || null,
+        fecha_carta_especialista_investigacion: this.iso(valores.fecha_carta_especialista_investigacion) ?? '',
         registro_mp_calidad: valores.registro_mp_calidad?.trim() || null,
       };
     const operacion = this.editandoCarta()
@@ -798,6 +808,11 @@ export class VistaExpediente implements OnInit, OnDestroy {
     return fecha instanceof Date ? fecha.toLocaleDateString('es-PE', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
   }
 
+  protected fechaCortaVista(fecha: Date | null | undefined): string {
+    if (!(fecha instanceof Date) || Number.isNaN(fecha.getTime())) return '';
+    return `${String(fecha.getDate()).padStart(2, '0')}/${String(fecha.getMonth() + 1).padStart(2, '0')}/${fecha.getFullYear()}`;
+  }
+
   protected montosOppDiferentes(): boolean {
     const solicitado = this.detalle()?.articulo?.monto_solicitado;
     const aprobado = this.oppForm.controls.monto_aprobado.value;
@@ -811,9 +826,33 @@ export class VistaExpediente implements OnInit, OnDestroy {
     if (!detalle || this.guardandoOpp()) {
       return;
     }
+    const fechaCartaEspecialista = this.cartaForm.controls.fecha_carta_especialista_investigacion.value;
+    if (fechaCartaEspecialista) {
+      this.resolucionForm.controls.fecha_carta_especialista_investigacion.setValue(fechaCartaEspecialista);
+    }
     if (this.oppForm.invalid || (this.oppForm.controls.disponibilidad.value === 'SI' && this.resolucionForm.invalid)) {
       this.oppForm.markAllAsTouched();
       this.resolucionForm.markAllAsTouched();
+      const invalidos = [
+        ...Object.entries(this.oppForm.controls).filter(([, control]) => control.enabled && control.invalid).map(([nombre]) => nombre),
+        ...(this.oppForm.controls.disponibilidad.value === 'SI'
+          ? Object.entries(this.resolucionForm.controls).filter(([, control]) => control.enabled && control.invalid).map(([nombre]) => nombre)
+          : []),
+      ];
+      const etiquetas: Record<string, string> = {
+        disponibilidad: 'disponibilidad', monto_aprobado: 'monto aprobado', meta_presupuestal: 'meta presupuestal',
+        especifica_gasto: 'específica de gasto', fuente_financiamiento: 'fuente de financiamiento',
+        carta_numero: 'número de carta OPP', carta_fecha: 'fecha de carta OPP',
+        registro_vrin_numero: 'número de registro VRIN', registro_vrin_fecha: 'fecha de registro VRIN',
+        numero: 'número de resolución', anio: 'año de resolución', fecha_emision: 'fecha de emisión VRIN',
+        carta_especialista_investigacion: 'carta especialista investigación',
+        fecha_carta_especialista_investigacion: 'fecha carta especialista investigación',
+      };
+      this.mensajes.add({
+        severity: 'warn',
+        summary: 'Revisa los datos',
+        detail: 'Completa o corrige: ' + invalidos.map((nombre) => etiquetas[nombre] ?? nombre).join(', ') + '.',
+      });
       return;
     }
     const valores = this.oppForm.getRawValue();

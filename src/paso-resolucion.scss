@@ -8,18 +8,38 @@
   .resolucion-principal.resolucion-en-edicion { padding: 0; gap: 0; border: 0; background: transparent; box-shadow: none; }
   .resolucion-en-edicion > .registro-cabecera { padding: 1rem 1.25rem; border: 1px solid #dfe7ef; border-bottom-color: #edf1f5; border-radius: 15px 15px 0 0; background: #fff; }
   .resolucion-principal.resolucion-en-edicion > .formulario { margin-top: 0; gap: 1rem; }
+  .resolucion-documentos-generados { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+  .resolucion-en-edicion > .resolucion-documentos-generados { margin: 1rem 0; }
+  .resolucion-editando > .registro-cabecera { padding: 1.25rem; }
+  .resolucion-editando > .resolucion-documentos-generados { margin: 0 0 1rem; padding: 1rem 1.25rem 1.25rem; border: 1px solid #dfe7ef; border-top: 0; border-radius: 0 0 15px 15px; background: #fff; }
   .resolucion-en-edicion > :is(.documentos-cabecera, .archivo-solicitud, .historial-cartas, .aviso-carta) { margin-top: 1rem; }
   .resolucion-carga-card { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1rem 1.25rem 1.25rem; border: 1px solid #dfe7ef; border-top: 0; border-radius: 0 0 15px 15px; background: #fff; }
   .resolucion-carga-card .archivo-solicitud.documento-generado { padding: .35rem 0 0; border: 0; background: transparent; }
   .resolucion-carga-card .documento-acciones p-button[severity="success"] .p-button { border-color: #10b981; background: #10b981; color: #fff; }
   .resolucion-opciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-  .resolucion-campos-principales { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.4fr) minmax(0, 1.5fr) minmax(0, 1.8fr); gap: .75rem; padding: 1.25rem 1rem; border: 1px solid #dfe7ef; border-radius: 15px; background: #fff; }
+  .resolucion-campos-principales { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 3fr) minmax(0, 2.4fr); gap: 1rem 1.15rem; padding: 1.25rem 1rem; border: 1px solid #dfe7ef; border-radius: 15px; background: #fff; }
+  .resolucion-campos-principales h3 { grid-column: 1 / -1; margin: 0 0 .15rem; color: #252a32; font-size: .9rem; font-weight: 600; }
   .resolucion-campos-principales .campo { min-width: 0; }
-  .resolucion-campos-principales .campo label { font-size: .62rem; white-space: nowrap; }
+  .resolucion-campos-principales .campo label { font-size: .75rem; white-space: nowrap; }
+  .resolucion-campos-principales .campo > input { height: 48px; box-sizing: border-box; }
+  .resolucion-campos-principales .campo .p-datepicker.sgr-datepicker { height: 48px; min-height: 48px; }
+  .resolucion-campos-principales .campo .p-datepicker.sgr-datepicker .p-datepicker-input { height: 46px; min-height: 46px; padding: 0 .85rem; border: 0; border-radius: 0; }
+  .resolucion-campos-principales .campo .p-datepicker.sgr-datepicker .p-datepicker-dropdown { height: 46px; }
+  .resolucion-campos-principales .campo > input.campo-heredado { background: #f1f4f8; color: #38536c; cursor: default; }
+  .resolucion-campos-principales .campo-heredado-fecha { display: flex; height: 48px; overflow: hidden; border: 1px solid #cbd3df; border-radius: 8px; background: #f1f4f8; }
+  .resolucion-campos-principales .campo-heredado-fecha input { flex: 1; width: 1%; min-width: 0; height: 46px; box-sizing: border-box; padding: 0 .85rem; border: 0; border-radius: 0; background: transparent; color: #38536c; cursor: default; }
+  .resolucion-campos-principales .campo-heredado-fecha span { display: grid; place-items: center; flex: 0 0 46px; border-left: 1px solid #cbd3df; color: #38536c; }
+  .resolucion-campos-principales .valor-carta { display: flex; align-items: center; min-height: 48px; box-sizing: border-box; padding: .65rem .85rem; border-radius: 8px; background: #fff; color: #38536c; }
+  .resolucion-campos-principales .valor-heredado { background: #f1f4f8; }
   .resolucion-trabajo { min-width: 0; }
   .resolucion-trabajo.con-vista { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 260px); align-items: start; gap: .85rem; }
   .resolucion-datos { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: 1.25rem; border: 1px solid #dfe7ef; border-radius: 12px; background: #fff; }
   .resolucion-datos .fila { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .resolucion-datos .campo > input, .resolucion-datos .campo .p-inputnumber-input { height: 44px; box-sizing: border-box; }
+  .resolucion-datos .campo .p-datepicker.sgr-datepicker { height: 44px; min-height: 44px; }
+  .resolucion-datos .campo .p-datepicker.sgr-datepicker .p-datepicker-input { height: 42px; min-height: 42px; padding: 0 .85rem; border: 0; border-radius: 0; }
+  .resolucion-datos .campo .p-datepicker.sgr-datepicker .p-datepicker-dropdown { height: 42px; }
+  .resolucion-datos .valor-carta { display: flex; align-items: center; min-height: 44px; box-sizing: border-box; padding: .65rem .85rem; border-radius: 8px; background: #fff; color: #38536c; }
   .resolucion-trabajo.con-vista .resolucion-datos { padding: 1rem; }
   .resolucion-trabajo.con-vista .resolucion-datos .fila { grid-template-columns: minmax(0, 1fr); gap: .85rem; }
   .aviso-diferencia-montos { display: flex; align-items: flex-start; gap: .5rem; margin: 0; padding: .7rem .85rem; border: 1px solid #f4d48e; border-radius: 8px; background: #fff8e8; color: #805307; font-size: .72rem; line-height: 1.45; }
@@ -46,7 +66,8 @@
     .p-inputnumber-input { width: 100%; }
   }
   .valor-carta { border: 1px solid #dbe5ef; border-radius: 8px; padding: .85rem; font-size: .75rem; min-height: 44px; color: #58738f; overflow-wrap: anywhere; }
-  .resolucion-lectura { padding-top: .3rem; }
+  .resolucion-lectura { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  .resolucion-lectura .resolucion-carga-card { border: 1px solid #dfe7ef; border-radius: 12px; }
   .seccion-resolucion { margin: .5rem 0 0; padding-bottom: .6rem; border-bottom: 1px solid #e5edf4; color: #38536c; font-size: .78rem; font-weight: 600; }
   .opciones-resolucion {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem 1.25rem; border: 0; padding: 0; margin: 0; min-width: 0;

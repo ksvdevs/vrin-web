@@ -798,6 +798,29 @@ describe('Etapas de carta VRIN y resolución', () => {
     expect(fixture.componentInstance['detalle']()?.documentos_generados[0].drive_file_id).toBe('archivo-drive-123');
   });
 
+  it('muestra en la resolución la carta y fecha vigentes del tab 2', async () => {
+    esperarOpp();
+    pasoQuery = '2';
+    detalle.carta_vrin = {
+      ...detalle.carta_vrin!,
+      carta_calidad: 'CARTA N° 001-2026-FLC-VRIN-UNAMBA',
+      fecha_carta_especialista_investigacion: '2026-12-01',
+    };
+    detalle.resolucion_borrador = {
+      numero: 13, anio: 2026, fecha_emision: '2026-12-15',
+      carta_especialista_investigacion: 'CARTA N° anterior',
+      fecha_carta_especialista_investigacion: '2026-11-01',
+    };
+    await abrir();
+    const form = fixture.componentInstance['resolucionForm'];
+    expect(form.controls.carta_especialista_investigacion.value).toBe('N° 001-2026-FLC-VRIN-UNAMBA');
+    expect(form.controls.fecha_carta_especialista_investigacion.value).toEqual(new Date(2026, 11, 1));
+    expect((fixture.nativeElement.querySelector('#res_carta_especialista') as HTMLInputElement).readOnly).toBe(true);
+    const fecha = fixture.nativeElement.querySelector('#res_fecha_carta_especialista') as HTMLInputElement;
+    expect(fecha.readOnly).toBe(true);
+    expect(fecha.value).toBe('01/12/2026');
+  });
+
   it('usa la IA de la carta OPP para proponer datos editables antes de guardar', async () => {
     esperarOpp();
     pasoQuery = '2';

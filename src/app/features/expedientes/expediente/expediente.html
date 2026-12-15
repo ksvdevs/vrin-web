@@ -149,64 +149,92 @@
                   }
                 </details>
               }
-              <div class="aviso-carta"><i class="pi pi-check"></i><div><strong>La carta ya fue generada</strong><p>Para evitar duplicados, el sistema reutilizará este documento mientras permanezca vigente.</p></div></div>
-              @if (editandoCarta()) { <div class="aviso-carta aviso-version"><i class="pi pi-clock"></i><div><strong>Se creará una nueva versión</strong><p>La carta vigente se conservará en el historial para mantener la trazabilidad.</p></div></div> }
             }
             @if (puedeGenerarCarta() || editandoCarta()) {
               <form id="form-carta-opp" [formGroup]="cartaForm" class="formulario" (ngSubmit)="confirmarGenerarCarta()">
-                <div class="fila">
+                <section class="referencia-docente" aria-labelledby="referencia-docente-titulo">
+                  <h3 id="referencia-docente-titulo">Referencia de la carta docente</h3>
+                  <div class="referencia-docente-grid">
+                    <div class="referencia-docente-dato"><span>Número de carta docente</span><strong>{{ e.carta_docente_numero || '—' }}</strong></div>
+                    <div class="referencia-docente-dato"><span>Fecha de carta docente</span><strong><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatoFecha(e.carta_docente_fecha) }}</strong></div>
+                    <div class="referencia-docente-dato">
+                      <span>N° registro de carta docente</span>
+                      @if (e.carta_docente_registro_numero || e.registro_mp_numero) { <strong>{{ e.carta_docente_registro_numero || e.registro_mp_numero }}</strong> }
+                      @else {
+                        <input pInputText id="registro_docente" formControlName="carta_docente_registro_numero" maxlength="80" placeholder="Número de registro" />
+                        @if (cartaForm.controls.carta_docente_registro_numero.touched && cartaForm.controls.carta_docente_registro_numero.invalid) { <small class="error">Indica el registro de la carta docente.</small> }
+                      }
+                    </div>
+                    <div class="referencia-docente-dato">
+                      <span>Fecha de registro de carta docente</span>
+                      @if (e.carta_docente_registro_fecha) { <strong><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatoFecha(e.carta_docente_registro_fecha) }}</strong> }
+                      @else {
+                        <p-datepicker inputId="fecha_registro_docente" formControlName="carta_docente_registro_fecha" dateFormat="dd/mm/yy" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" />
+                        @if (cartaForm.controls.carta_docente_registro_fecha.touched && cartaForm.controls.carta_docente_registro_fecha.invalid) { <small class="error">Indica la fecha de registro de la carta docente.</small> }
+                      }
+                    </div>
+                  </div>
+                </section>
+                <div class="fila fila-carta-principal">
                   <div class="campo">
-                    <label for="numero_completo">Número de carta VRIN *</label>
-                    <input pInputText id="numero_completo" formControlName="numero_completo" placeholder="CARTA Nº 0067-2026-VRIN-UNAMBA" />
+                    <label for="numero_completo">Número de carta VRIN <em>*</em></label>
+                    <input pInputText id="numero_completo" formControlName="numero_completo" />
                     @if (cartaForm.controls.numero_completo.touched && cartaForm.controls.numero_completo.invalid) {
                       <small class="error">Indica un número y año válidos, por ejemplo 0067-2026.</small>
                     }
                   </div>
                   <div class="campo">
-                    <label for="fecha_carta">Fecha de carta VRIN *</label>
+                    <label for="fecha_carta">Fecha de carta VRIN <em>*</em></label>
                     <p-datepicker inputId="fecha_carta" formControlName="fecha" dateFormat="dd/mm/yy"
-                      [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" />
+                      [showIcon]="false" appendTo="body" class="select-ancho sgr-datepicker" />
                   </div>
                 </div>
-                <div class="campo">
-                  <label for="asunto_carta">Asunto *</label>
+                <div class="fila fila-especialista">
+                  <div class="campo">
+                    <label for="carta_calidad">Carta de Especialista VRIN <em>*</em></label>
+                    <input pInputText id="carta_calidad" formControlName="carta_calidad" maxlength="160" />
+                    @if (cartaForm.controls.carta_calidad.touched && cartaForm.controls.carta_calidad.invalid) { <small class="error">Indica la carta del especialista.</small> }
+                  </div>
+                  <div class="campo">
+                    <label for="fecha_carta_especialista">Fecha de carta de Especialista VRIN <em>*</em></label>
+                    <p-datepicker inputId="fecha_carta_especialista" formControlName="fecha_carta_especialista_investigacion" dateFormat="dd/mm/yy" [showIcon]="false" appendTo="body" class="select-ancho sgr-datepicker" />
+                    @if (cartaForm.controls.fecha_carta_especialista_investigacion.touched && cartaForm.controls.fecha_carta_especialista_investigacion.invalid) { <small class="error">Selecciona la fecha de la carta.</small> }
+                  </div>
+                  <div class="campo">
+                    <label for="registro_mp_calidad">N° Registro de carta de Especialista VRIN <em>*</em></label>
+                    <input pInputText id="registro_mp_calidad" formControlName="registro_mp_calidad" maxlength="80" />
+                    @if (cartaForm.controls.registro_mp_calidad.touched && cartaForm.controls.registro_mp_calidad.invalid) { <small class="error">Indica el registro de Calidad.</small> }
+                  </div>
+                </div>
+                <div class="campo campo-asunto-carta">
+                  <label for="asunto_carta">Asunto <em>*</em></label>
                   <textarea pInputText id="asunto_carta" class="asunto-carta" formControlName="asunto" rows="3" maxlength="255"></textarea>
                   @if (cartaForm.controls.asunto.touched && cartaForm.controls.asunto.invalid) {
                     <small class="error">El asunto es obligatorio (máximo 255 caracteres).</small>
                   }
                 </div>
-                <div class="fila">
-                  <div class="campo">
-                    <label for="carta_calidad">Carta de Calidad *</label>
-                    <input pInputText id="carta_calidad" formControlName="carta_calidad" maxlength="160" placeholder="Número completo de la carta" />
-                    @if (cartaForm.controls.carta_calidad.touched && cartaForm.controls.carta_calidad.invalid) { <small class="error">Indica la carta de Calidad.</small> }
-                  </div>
-                  <div class="campo">
-                    <label for="registro_mp_calidad">Registro de mesa de partes de Calidad *</label>
-                    <input pInputText id="registro_mp_calidad" formControlName="registro_mp_calidad" maxlength="80" placeholder="Número de registro" />
-                    @if (cartaForm.controls.registro_mp_calidad.touched && cartaForm.controls.registro_mp_calidad.invalid) { <small class="error">Indica el registro de Calidad.</small> }
-                  </div>
-                </div>
-                <div class="fila">
-                  <div class="campo">
-                    <label for="registro_docente">Registro de carta docente *</label>
-                    <input pInputText id="registro_docente" formControlName="carta_docente_registro_numero" maxlength="80" [readonly]="!!e.carta_docente_registro_numero" placeholder="Ingresa el registro de la carta" />
-                    @if (cartaForm.controls.carta_docente_registro_numero.touched && cartaForm.controls.carta_docente_registro_numero.invalid) { <small class="error">Indica el registro de la carta docente.</small> }
-                  </div>
-                  <div class="campo">
-                    <label for="fecha_registro_docente">Fecha de registro de carta docente *</label>
-                    @if (e.carta_docente_registro_fecha) { <div class="valor-carta">{{ formatoFecha(e.carta_docente_registro_fecha) }}</div> }
-                    @else { <p-datepicker inputId="fecha_registro_docente" formControlName="carta_docente_registro_fecha" dateFormat="dd/mm/yy" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" /> }
-                    @if (cartaForm.controls.carta_docente_registro_fecha.touched && cartaForm.controls.carta_docente_registro_fecha.invalid) { <small class="error">Indica la fecha de registro de la carta docente.</small> }
-                  </div>
-                </div>
               </form>
             } @else if (e.carta_vrin; as cv) {
               <div class="formulario carta-lectura">
-                <div class="fila"><div class="campo"><label>Número de carta VRIN <em>*</em></label><div class="valor-carta">CARTA N.° {{ numeroCartaFormateado(cv.numero, cv.anio) }}-VRIN-UNAMBA</div></div><div class="campo"><label>Fecha de carta VRIN <em>*</em></label><div class="valor-carta">{{ formatoFecha(cv.fecha) }}</div></div></div>
-                <div class="campo"><label>Asunto <em>*</em></label><div class="valor-carta">{{ cv.asunto ?? '—' }}</div></div>
-                <div class="fila"><div class="campo"><label>Carta de Calidad</label><div class="valor-carta">{{ cv.carta_calidad || '—' }}</div></div><div class="campo"><label>Registro de Calidad</label><div class="valor-carta">{{ cv.registro_mp_calidad || '—' }}</div></div></div>
-                <div class="fila"><div class="campo"><label>Registro de carta docente</label><div class="valor-carta">{{ e.carta_docente_registro_numero || e.registro_mp_numero || '—' }}</div></div><div class="campo"><label>Fecha de registro de carta docente</label><div class="valor-carta">{{ formatoFecha(e.carta_docente_registro_fecha) }}</div></div></div>
+                <section class="referencia-docente" aria-labelledby="referencia-docente-lectura-titulo">
+                  <h3 id="referencia-docente-lectura-titulo">Referencia de la carta docente</h3>
+                  <div class="referencia-docente-grid">
+                    <div class="referencia-docente-dato"><span>Número de carta docente</span><strong>{{ e.carta_docente_numero || '—' }}</strong></div>
+                    <div class="referencia-docente-dato"><span>Fecha de carta docente</span><strong><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatoFecha(e.carta_docente_fecha) }}</strong></div>
+                    <div class="referencia-docente-dato"><span>N° registro de carta docente</span><strong>{{ e.carta_docente_registro_numero || e.registro_mp_numero || '—' }}</strong></div>
+                    <div class="referencia-docente-dato"><span>Fecha de registro de carta docente</span><strong><i class="pi pi-calendar" aria-hidden="true"></i>{{ formatoFecha(e.carta_docente_registro_fecha) }}</strong></div>
+                  </div>
+                </section>
+                <div class="fila fila-carta-principal">
+                  <div class="campo"><label>Número de carta VRIN <em>*</em></label><div class="valor-carta">CARTA N.° {{ numeroCartaFormateado(cv.numero, cv.anio) }}-VRIN-UNAMBA</div></div>
+                  <div class="campo"><label>Fecha de carta VRIN <em>*</em></label><div class="valor-carta">{{ formatoFecha(cv.fecha) }}</div></div>
+                </div>
+                <div class="fila fila-especialista">
+                  <div class="campo"><label>Carta de Especialista VRIN <em>*</em></label><div class="valor-carta">{{ cv.carta_calidad || '—' }}</div></div>
+                  <div class="campo"><label>Fecha de carta de Especialista VRIN <em>*</em></label><div class="valor-carta">{{ formatoFecha(cv.fecha_carta_especialista_investigacion) }}</div></div>
+                  <div class="campo"><label>N° Registro de carta de Especialista VRIN <em>*</em></label><div class="valor-carta">{{ cv.registro_mp_calidad || '—' }}</div></div>
+                </div>
+                <div class="campo campo-asunto-carta"><label>Asunto <em>*</em></label><div class="valor-carta valor-asunto-carta">{{ cv.asunto ?? '—' }}</div></div>
               </div>
             } @else { <p class="pendiente">La generación de la carta requiere que Calidad haya validado el expediente y que tengas permisos de Secretaría o Administración.</p> }
           </section>
@@ -227,8 +255,15 @@
         }
 
         @if (indiceActivoVisible() === 2) {
-          <section class="tarjeta registro-solicitud resolucion-principal" [class.resolucion-en-edicion]="puedeRegistrarOpp() || editandoOpp()">
-            <div class="registro-cabecera"><span class="registro-icono"><i class="pi pi-book"></i></span><div><h2>{{ editandoOpp() ? 'Editar información de la resolución' : docResolucionGenerada() ? 'Resolución VRIN' : 'Preparar resolución VRIN' }}</h2><p>{{ editandoOpp() ? 'Actualiza los datos y revisa la nueva versión antes de reemplazar el documento vigente.' : docResolucionGenerada() ? 'Consulta y administra la resolución generada para este expediente.' : 'Carga la respuesta de OPP, valida la disponibilidad y completa los datos de la resolución.' }}</p></div>@if (docResolucionGenerada()) { <span class="estado-registro" [class.completo]="!editandoOpp()">{{ editandoOpp() ? 'Editando' : 'Generada' }}</span> }</div>
+          <section class="tarjeta registro-solicitud resolucion-principal" [class.resolucion-en-edicion]="puedeRegistrarOpp() || editandoOpp()" [class.resolucion-editando]="editandoOpp() && !!docResolucionGenerada()">
+            <div class="registro-cabecera"><span class="registro-icono"><i class="pi pi-book"></i></span><div><h2>{{ docResolucionGenerada() ? 'Resolución VRIN' : editandoOpp() ? 'Editar información de la resolución' : 'Preparar resolución VRIN' }}</h2><p>{{ docResolucionGenerada() ? 'Consulta y administra la resolución generada para este expediente.' : editandoOpp() ? 'Actualiza los datos y revisa la nueva versión antes de reemplazar el documento vigente.' : 'Carga la respuesta de OPP, valida la disponibilidad y completa los datos de la resolución.' }}</p></div>@if (docResolucionGenerada()) { <span class="estado-registro completo">Generada</span> }</div>
+            @if (docResolucionGenerada(); as doc) {
+              <div class="resolucion-documentos-generados">
+                <div class="documentos-cabecera"><div><strong>Resoluciones generadas</strong><small>{{ versionesResolucion().length }} {{ versionesResolucion().length === 1 ? 'versión asociada' : 'versiones asociadas' }} al expediente</small></div><span class="vigente">VIGENTE</span></div>
+                <div class="archivo-solicitud documento-generado"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ doc.nombre_archivo || 'Resolución · Versión ' + doc.version + '.docx' }}</strong><small>Generada el {{ doc.generado_at }}</small></div><div class="documento-acciones"><p-button label="Ver resolución" icon="pi pi-eye" severity="secondary" [outlined]="true" (onClick)="verResolucionGenerada(doc)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución en Word (.docx)" (onClick)="descargarDocResolucion('docx', doc)" /></div></div>
+                @if (versionesResolucion().length > 1) { <details class="historial-cartas"><summary>Ver historial de versiones</summary>@for (version of versionesResolucion(); track version.id) { @if (!version.es_vigente) { <div class="archivo-solicitud"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ version.nombre_archivo || 'Resolución · Versión ' + version.version + '.docx' }}</strong><small>{{ version.generado_at }}</small></div><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver resolución anterior" (onClick)="verResolucionGenerada(version)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución anterior en Word (.docx)" (onClick)="descargarDocResolucion('docx', version)" /></div> } } </details> }
+              </div>
+            }
           @if (puedeRegistrarOpp() || editandoOpp()) {
             <form [formGroup]="oppForm" class="formulario form-etapa" (ngSubmit)="guardarRespuestaOpp()">
               <div class="resolucion-carga-card">
@@ -257,11 +292,12 @@
               </div>
               @if (oppForm.controls.disponibilidad.value === 'SI') {
                 <div class="resolucion-campos-principales" [formGroup]="resolucionForm" aria-label="Datos de la resolución">
+                  <h3>Datos de la resolución</h3>
                   <div class="campo"><label for="res_numero">Número de resolución *</label><input pInputText id="res_numero" type="number" formControlName="numero" min="1" /></div>
                   <div class="campo"><label for="res_anio">Año *</label><input pInputText id="res_anio" type="number" formControlName="anio" /></div>
-                  <div class="campo"><label for="res_fecha">Fecha de emisión VRIN *</label><p-datepicker inputId="res_fecha" formControlName="fecha_emision" dateFormat="dd/mm/yy" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" /></div>
-                  <div class="campo"><label for="res_carta_especialista">Carta especialista investigación *</label><input pInputText id="res_carta_especialista" formControlName="carta_especialista_investigacion" maxlength="160" />@if (resolucionForm.controls.carta_especialista_investigacion.touched && resolucionForm.controls.carta_especialista_investigacion.invalid) { <small class="error">Ingresa la carta del especialista.</small> }</div>
-                  <div class="campo"><label for="res_fecha_carta_especialista">Fecha carta especialista investigación *</label><p-datepicker inputId="res_fecha_carta_especialista" formControlName="fecha_carta_especialista_investigacion" dateFormat="dd/mm/yy" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" />@if (resolucionForm.controls.fecha_carta_especialista_investigacion.touched && resolucionForm.controls.fecha_carta_especialista_investigacion.invalid) { <small class="error">Selecciona la fecha de la carta.</small> }</div>
+                  <div class="campo"><label for="res_fecha">Fecha de Resolución *</label><p-datepicker inputId="res_fecha" formControlName="fecha_emision" dateFormat="dd/mm/yy" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" /></div>
+                  <div class="campo"><label for="res_carta_especialista">Carta de Especialista VRIN *</label><input pInputText id="res_carta_especialista" class="campo-heredado" formControlName="carta_especialista_investigacion" readonly aria-readonly="true" />@if (resolucionForm.controls.carta_especialista_investigacion.touched && resolucionForm.controls.carta_especialista_investigacion.invalid) { <small class="error">Falta la carta del especialista en el tab 2.</small> }</div>
+                  <div class="campo"><label for="res_fecha_carta_especialista">Fecha de carta Especialista VRIN *</label><div class="campo-heredado-fecha"><input id="res_fecha_carta_especialista" [value]="fechaCortaVista(resolucionForm.controls.fecha_carta_especialista_investigacion.value)" readonly aria-readonly="true" /><span aria-hidden="true"><i class="pi pi-calendar"></i></span></div>@if (resolucionForm.controls.fecha_carta_especialista_investigacion.touched && resolucionForm.controls.fecha_carta_especialista_investigacion.invalid) { <small class="error">Falta la fecha de la carta del especialista en el tab 2.</small> }</div>
                 </div>
               }
               <div class="resolucion-trabajo" [class.con-vista]="vistaArchivoOppEnPagina()">
@@ -303,7 +339,7 @@
               </div>
               <div class="fila">
                 <div class="campo">
-                  <label for="reg_vrin_numero">Número de registro VRIN *</label>
+                  <label for="reg_vrin_numero">N° Registro de carta de OPP VRIN *</label>
                   <input
                     pInputText
                     id="reg_vrin_numero"
@@ -318,7 +354,7 @@
                   }
                 </div>
                 <div class="campo">
-                  <label for="reg_vrin_fecha">Fecha de registro VRIN *</label>
+                  <label for="reg_vrin_fecha">Fecha de registro OPP VRIN *</label>
                   <p-datepicker
                     inputId="reg_vrin_fecha"
                     formControlName="registro_vrin_fecha"
@@ -349,41 +385,47 @@
               </div>
             </form>
           } @else if (e.respuesta_opp; as opp) {
-            @if (adjuntosOpp().length > 0) { <div class="archivo-solicitud documento-generado"><span class="pdf-insignia">PDF</span><div class="archivo-info"><strong>{{ adjuntosOpp()[0].nombre_original }}</strong><small>Documento original de OPP</small></div><div class="documento-acciones"><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver carta OPP" (onClick)="verArchivoOpp(adjuntosOpp()[0])" /></div></div> }
-            <div class="formulario carta-lectura resolucion-lectura">
-              <div class="fila"><div class="campo"><label>Disponibilidad presupuestal</label><div class="valor-carta">{{ opp.disponibilidad === 'SI' ? 'Sí, existe disponibilidad' : 'No hay disponibilidad' }}</div></div><div class="campo"><label>Monto aprobado</label><div class="valor-carta">{{ formatoSoles(opp.monto_aprobado) }}</div></div></div>
-              <div class="fila"><div class="campo"><label>Carta remitida por OPP</label><div class="valor-carta">{{ opp.carta_numero ?? '—' }}</div></div><div class="campo"><label>Fecha de carta OPP</label><div class="valor-carta">{{ formatoFecha(opp.carta_fecha) }}</div></div></div>
-              <div class="fila"><div class="campo"><label>N.º de expediente VRIN</label><div class="valor-carta">{{ opp.registro_vrin_numero ?? '—' }}</div></div><div class="campo"><label>Fecha de recepción</label><div class="valor-carta">{{ formatoFecha(opp.registro_vrin_fecha) }}</div></div></div>
+            <div class="resolucion-lectura">
+              <div class="resolucion-carga-card">
+                <div class="campo"><label>Disponibilidad presupuestal</label><div class="valor-carta">{{ opp.disponibilidad === 'SI' ? 'Sí, existe disponibilidad' : 'No hay disponibilidad' }}</div></div>
+                @if (adjuntosOpp().length > 0) { <div class="archivo-solicitud documento-generado"><span class="pdf-insignia">PDF</span><div class="archivo-info"><strong>{{ adjuntosOpp()[0].nombre_original }}</strong><small>Documento original de OPP</small></div><div class="documento-acciones"><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver carta OPP" (onClick)="verArchivoOpp(adjuntosOpp()[0])" /></div></div> }
+              </div>
               @if (opp.disponibilidad === 'SI') {
-                <div class="fila"><div class="campo"><label>Meta presupuestal</label><div class="valor-carta">{{ opp.meta_presupuestal ?? '—' }}</div></div><div class="campo"><label>Específica de gasto</label><div class="valor-carta">{{ opp.especifica_gasto ?? '—' }}</div></div></div>
-                <div class="campo"><label>Fuente de financiamiento</label><div class="valor-carta">{{ opp.fuente_financiamiento ?? '—' }}</div></div>
-                <div class="fila"><div class="campo"><label>Número de resolución</label><div class="valor-carta">{{ e.resolucion?.numero ?? resolucionForm.controls.numero.value ?? '—' }}</div></div><div class="campo"><label>Fecha de emisión VRIN</label><div class="valor-carta">{{ e.resolucion ? formatoFecha(e.resolucion.fecha_emision) : fechaCartaVista(resolucionForm.controls.fecha_emision.value) }}</div></div></div>
-                @if (e.resolucion) { <div class="fila"><div class="campo"><label>Carta especialista investigación</label><div class="valor-carta">{{ e.resolucion.carta_especialista_investigacion ?? '—' }}</div></div><div class="campo"><label>Fecha carta especialista investigación</label><div class="valor-carta">{{ formatoFecha(e.resolucion.fecha_carta_especialista_investigacion) }}</div></div></div> }
+                <div class="resolucion-campos-principales">
+                  <h3>Datos de la resolución</h3>
+                  <div class="campo"><label>Número de resolución *</label><div class="valor-carta">{{ e.resolucion?.numero ?? resolucionForm.controls.numero.value ?? '—' }}</div></div>
+                  <div class="campo"><label>Año *</label><div class="valor-carta">{{ e.resolucion?.anio ?? resolucionForm.controls.anio.value ?? '—' }}</div></div>
+                  <div class="campo"><label>Fecha de Resolución *</label><div class="valor-carta">{{ e.resolucion ? formatoFecha(e.resolucion.fecha_emision) : fechaCortaVista(resolucionForm.controls.fecha_emision.value) }}</div></div>
+                  <div class="campo"><label>Carta de Especialista VRIN *</label><div class="valor-carta valor-heredado">{{ e.resolucion?.carta_especialista_investigacion ?? resolucionForm.controls.carta_especialista_investigacion.value ?? '—' }}</div></div>
+                  <div class="campo"><label>Fecha de carta Especialista VRIN *</label><div class="valor-carta valor-heredado">{{ e.resolucion ? formatoFecha(e.resolucion.fecha_carta_especialista_investigacion) : fechaCortaVista(resolucionForm.controls.fecha_carta_especialista_investigacion.value) }}</div></div>
+                </div>
               }
+              <div class="resolucion-datos">
+                <h3 class="seccion-resolucion">Datos de la carta OPP</h3>
+                <div class="fila"><div class="campo"><label>Número de carta OPP *</label><div class="valor-carta">{{ opp.carta_numero ?? '—' }}</div></div><div class="campo"><label>Fecha de carta OPP *</label><div class="valor-carta">{{ formatoFecha(opp.carta_fecha) }}</div></div></div>
+                <div class="fila"><div class="campo"><label>N° Registro de carta de OPP VRIN *</label><div class="valor-carta">{{ opp.registro_vrin_numero ?? '—' }}</div></div><div class="campo"><label>Fecha de registro OPP VRIN *</label><div class="valor-carta">{{ formatoFecha(opp.registro_vrin_fecha) }}</div></div></div>
+                @if (opp.disponibilidad === 'SI') {
+                  <div class="fila"><div class="campo"><label>Específica de gasto *</label><div class="valor-carta">{{ opp.especifica_gasto ?? '—' }}</div></div><div class="campo"><label>Meta presupuestal *</label><div class="valor-carta">{{ opp.meta_presupuestal ?? '—' }}</div></div></div>
+                  <div class="fila"><div class="campo"><label>Fuente de financiamiento *</label><div class="valor-carta">{{ opp.fuente_financiamiento ?? '—' }}</div></div><div class="campo"><label>Monto aprobado (S/) *</label><div class="valor-carta">{{ formatoSoles(opp.monto_aprobado) }}</div></div></div>
+                }
+              </div>
             </div>
             @if (opp.disponibilidad === 'SI' && !e.resolucion) {
               <div class="formulario datos-manuales-resolucion" [formGroup]="resolucionForm">
                 <div class="fila">
                   <div class="campo"><label for="res_carta_especialista_pendiente">Carta especialista investigación *</label><input pInputText id="res_carta_especialista_pendiente" formControlName="carta_especialista_investigacion" maxlength="160" placeholder="Número de carta" />@if (resolucionForm.controls.carta_especialista_investigacion.touched && resolucionForm.controls.carta_especialista_investigacion.invalid) { <small class="error">Ingresa la carta del especialista.</small> }</div>
-                  <div class="campo"><label for="res_fecha_carta_especialista_pendiente">Fecha carta especialista investigación *</label><p-datepicker inputId="res_fecha_carta_especialista_pendiente" formControlName="fecha_carta_especialista_investigacion" dateFormat="dd/mm/yy" [showIcon]="true" [showOnFocus]="false" appendTo="body" class="select-ancho sgr-datepicker" />@if (resolucionForm.controls.fecha_carta_especialista_investigacion.touched && resolucionForm.controls.fecha_carta_especialista_investigacion.invalid) { <small class="error">Selecciona la fecha de la carta.</small> }</div>
+                  <div class="campo"><label>Fecha carta especialista investigación</label><div class="valor-carta">{{ cartaForm.controls.fecha_carta_especialista_investigacion.value ? fechaCartaVista(cartaForm.controls.fecha_carta_especialista_investigacion.value) : '—' }}</div></div>
                 </div>
               </div>
             }
           } @else {
             <p class="pendiente">{{ e.estado === 'EN_ESPERA_OPP' ? 'Pendiente de registro por Secretaría.' : 'Genera primero la carta VRIN / OPP en el paso 2.' }}</p>
           }
-            @if (docResolucionGenerada(); as doc) {
-              <div class="documentos-cabecera"><div><strong>Resoluciones generadas</strong><small>{{ versionesResolucion().length }} {{ versionesResolucion().length === 1 ? 'versión asociada' : 'versiones asociadas' }} al expediente</small></div><span class="vigente">VIGENTE</span></div>
-              <div class="archivo-solicitud documento-generado"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ doc.nombre_archivo || 'Resolución · Versión ' + doc.version + '.docx' }}</strong><small>Generada el {{ doc.generado_at }}</small></div><div class="documento-acciones"><p-button label="Ver resolución" icon="pi pi-eye" severity="secondary" [outlined]="true" (onClick)="verResolucionGenerada(doc)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución en Word (.docx)" (onClick)="descargarDocResolucion('docx', doc)" /></div></div>
-              @if (versionesResolucion().length > 1) { <details class="historial-cartas"><summary>Ver historial de versiones</summary>@for (version of versionesResolucion(); track version.id) { @if (!version.es_vigente) { <div class="archivo-solicitud"><span class="word-insignia">DOCX</span><div class="archivo-info"><strong>{{ version.nombre_archivo || 'Resolución · Versión ' + version.version + '.docx' }}</strong><small>{{ version.generado_at }}</small></div><p-button icon="pi pi-eye" severity="secondary" [outlined]="true" ariaLabel="Ver resolución anterior" (onClick)="verResolucionGenerada(version)" /><p-button icon="pi pi-download" severity="secondary" [outlined]="true" ariaLabel="Descargar resolución anterior en Word (.docx)" (onClick)="descargarDocResolucion('docx', version)" /></div> } } </details> }
-              <div class="aviso-carta"><i class="pi pi-check"></i><div><strong>La resolución ya fue generada</strong><p>El documento vigente y las versiones anteriores están disponibles en este expediente.</p></div></div>
-              @if (editandoOpp()) { <div class="aviso-carta aviso-version"><i class="pi pi-clock"></i><div><strong>Se creará una nueva versión</strong><p>La resolución vigente se conservará en el historial.</p></div></div> }
-            }
           </section>
           <div class="acciones-carta-opp acciones-resolucion">
             @if (puedeRegistrarOpp() || editandoOpp()) {
               <p-button [label]="editandoOpp() ? 'Cancelar edición' : 'Descartar'" severity="secondary" [outlined]="true" [disabled]="guardandoOpp()" (onClick)="descartarRespuestaOpp()" />
-              <p-button [label]="oppForm.controls.disponibilidad.value === 'SI' ? 'Guardar y previsualizar' : 'Guardar cambios'" icon="pi pi-eye" iconPos="right" [loading]="guardandoOpp()" [disabled]="oppForm.invalid || (oppForm.controls.disponibilidad.value === 'SI' && resolucionForm.invalid) || guardandoOpp() || adjuntandoOpp() || analizandoOpp()" (onClick)="guardarRespuestaOpp()" />
+              <p-button [label]="oppForm.controls.disponibilidad.value === 'SI' ? 'Guardar y previsualizar' : 'Guardar cambios'" icon="pi pi-eye" iconPos="right" [loading]="guardandoOpp()" [disabled]="guardandoOpp() || adjuntandoOpp() || analizandoOpp()" (onClick)="guardarRespuestaOpp()" />
             } @else {
               <p-button label="Volver a expedientes" icon="pi pi-chevron-left" severity="secondary" [outlined]="true" routerLink="/expedientes" />
               @if (docResolucionGenerada(); as doc) {
